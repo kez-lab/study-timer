@@ -7,7 +7,7 @@
   &nbsp; / &nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#try-a-lost-response">Mock server</a> &nbsp;·&nbsp; <a href="#inside-the-app">Afsm code</a>
 </p>
 
-**Study Timer** tracks focus sessions and breaks on Android. You can finish a session offline, start your break, and send the record later. Two [Afsm](https://github.com/kez-lab/afsm) state machines keep the timer independent of the network.
+**Study Timer** is an Android sample built with Jetpack Compose and [Afsm](https://github.com/kez-lab/afsm). Separate state machines run the timer and sync completed sessions. You can finish a focus session offline, start your break, and send the record later.
 
 <p align="center">
   <a href="docs/screenshots/focus.png"><img width="31%" src="docs/screenshots/focus.png" alt="Focus mode with a 25-minute preset"></a>
@@ -15,7 +15,10 @@
   <a href="docs/screenshots/break.png"><img width="31%" src="docs/screenshots/break.png" alt="Break mode with a 5-minute preset"></a>
 </p>
 
-<p align="center"><a href="docs/assets/focus-and-retry.gif">Watch the retry</a> &nbsp;·&nbsp; <a href="docs/screenshots/night.png">Dark mode</a> &nbsp;·&nbsp; <a href="docs/screenshots/landscape.png">Landscape</a></p>
+<p align="center">
+  <a href="docs/assets/focus-and-retry.gif?raw=true">10-second focus and retry · Full GIF</a><br>
+  <a href="docs/screenshots/night.png">Dark mode</a> &nbsp;·&nbsp; <a href="docs/screenshots/landscape.png">Landscape</a>
+</p>
 
 ## Quick start
 
@@ -41,9 +44,9 @@ adb reverse tcp:8765 tcp:8765
 python3 mock-server/server.py --fault drop-once
 ```
 
-1. Finish a **new** 10-second focus session. The server saves the first request and closes the connection before replying.
+1. If you tried the demo offline, open **기록** (History) and tap **다시 보내기** (Retry). If nothing is pending, finish a 10-second focus session. The server saves the first request and closes the connection before replying.
 2. Run `curl -s http://127.0.0.1:8765/sessions` in another terminal. The saved record is already there.
-3. Open **기록** and tap **다시 보내기** (Retry). Run the same query again. The app shows **동기화됨** (Synced) and the server still has one row for that ID.
+3. In **기록**, tap **다시 보내기** and repeat the query. The app shows **동기화됨** (Synced) and the server still has one row for that ID.
 
 [Mock API, other failures and cleanup](mock-server/README.md)
 

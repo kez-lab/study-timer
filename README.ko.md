@@ -7,7 +7,7 @@
   &nbsp; / &nbsp; <a href="#앱-실행">앱 실행</a> &nbsp;·&nbsp; <a href="#응답-유실-재현하기">모의 서버</a> &nbsp;·&nbsp; <a href="#afsm-코드-읽기">Afsm 코드</a>
 </p>
 
-**공부 타이머**는 집중과 휴식을 번갈아 재고 오늘 마친 집중 시간과 횟수를 보여 줍니다. 서버가 꺼져 있어도 집중을 마치고 바로 휴식을 시작할 수 있어요. 타이머와 기록 전송은 각각 독립된 [Afsm](https://github.com/kez-lab/afsm/blob/main/README.ko.md) 상태 머신이 담당합니다.
+**공부 타이머**는 Jetpack Compose와 [Afsm](https://github.com/kez-lab/afsm/blob/main/README.ko.md)으로 만든 Android 샘플입니다. 타이머와 기록 전송을 두 개의 상태 머신으로 나눴습니다. 오프라인에서도 집중을 마치고 바로 휴식을 시작할 수 있어요. 기록은 나중에 전송하면 됩니다.
 
 <p align="center">
   <a href="docs/screenshots/focus.png"><img width="31%" src="docs/screenshots/focus.png" alt="25분 집중 준비"></a>
@@ -15,7 +15,10 @@
   <a href="docs/screenshots/break.png"><img width="31%" src="docs/screenshots/break.png" alt="5분 휴식 준비"></a>
 </p>
 
-<p align="center"><a href="docs/assets/focus-and-retry.gif">재전송 시연</a> &nbsp;·&nbsp; <a href="docs/screenshots/night.png">다크 모드</a> &nbsp;·&nbsp; <a href="docs/screenshots/landscape.png">가로 화면</a></p>
+<p align="center">
+  <a href="docs/assets/focus-and-retry.gif?raw=true">10초 집중과 재전송 크게 보기 (GIF)</a><br>
+  <a href="docs/screenshots/night.png">다크 모드</a> &nbsp;·&nbsp; <a href="docs/screenshots/landscape.png">가로 화면</a>
+</p>
 
 ## 앱 실행
 
@@ -41,7 +44,7 @@ adb reverse tcp:8765 tcp:8765
 python3 mock-server/server.py --fault drop-once
 ```
 
-1. 서버를 켠 뒤 **새로** 10초 집중을 마칩니다. 서버가 첫 요청을 저장하고 응답을 보내기 직전에 연결을 끊습니다.
+1. 앞에서 오프라인으로 체험했다면 **기록 → 다시 보내기**를 누릅니다. 보낼 기록이 없다면 10초 집중을 한 번 마칩니다. 서버가 첫 요청을 저장하고 응답을 보내기 직전에 연결을 끊습니다.
 2. 다른 터미널에서 `curl -s http://127.0.0.1:8765/sessions`를 실행합니다. 앱에 재시도 안내가 떠 있어도 서버에는 이미 기록이 있습니다.
 3. **기록 → 다시 보내기**를 누르고 같은 명령으로 다시 조회합니다. 앱에는 **동기화됨**이 표시되고 서버에는 같은 ID의 기록이 한 건만 남습니다.
 
