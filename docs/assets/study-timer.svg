@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1320 312" width="1320" height="312" role="img" aria-labelledby="title description">
+  <title id="title">Study Timer</title>
+  <desc id="description">An Afsm sample for Jetpack Compose. A blue study dial with a book and a teal break dial with a cup.</desc>
+  <defs>
+    <path id="hour" d="M0 -106v8" stroke-width="4" stroke-linecap="round"/>
+    <g id="quarter">
+      <use xlink:href="#hour"/>
+      <use xlink:href="#hour" transform="rotate(30)"/>
+      <use xlink:href="#hour" transform="rotate(60)"/>
+    </g>
+    <g id="ticks">
+      <use xlink:href="#quarter"/>
+      <use xlink:href="#quarter" transform="rotate(90)"/>
+      <use xlink:href="#quarter" transform="rotate(180)"/>
+      <use xlink:href="#quarter" transform="rotate(270)"/>
+    </g>
+    <g id="book" transform="translate(-30 -24)">
+      <path fill="#2454D5" d="M6 13Q6 11 8 11L30 16 52 11Q54 11 54 13V37Q54 39 52 39Q41 38 33 42Q30 44 27 42Q18 38 8 39Q6 39 6 37Z"/>
+      <g stroke="#2454D5" stroke-width="2.1" stroke-linejoin="round">
+        <path fill="#D6E3FF" d="M10 8Q20 6 30 13V38Q20 32 10 34Z"/>
+        <path fill="white" d="M50 8Q40 6 30 13V38Q40 32 50 34Z"/>
+      </g>
+      <path fill="none" stroke="#6A90ED" stroke-width="1.4" stroke-linecap="round"
+            d="M15 15Q20 15 25 18M15 21Q20 21 25 24M15 27Q20 27 23 29M35 28Q40 25 45 25"/>
+      <path fill="#FF8854" d="M39 8Q42 6.8 46 7V22L42.5 19 39 22Z"/>
+    </g>
+    <g id="cup" transform="translate(-30 -22)">
+      <path fill="none" stroke="#068372" stroke-width="3" stroke-linecap="round" d="M9 41H49 M43 19H48A6 6 0 0 1 48 31H42"/>
+      <path fill="#D5F4EB" stroke="#068372" stroke-width="2.5" d="M12 16Q12 15 13 15H43Q44 15 44 16V23Q44 38 31 38H25Q12 38 12 23Z"/>
+      <path fill="none" stroke="#1BAC95" stroke-width="2.5" stroke-linecap="round" d="M20 10C17 7 23 6 20 3 M28 10C25 7 31 6 28 3 M36 10C33 7 39 6 36 3"/>
+      <path fill="#FF995D" d="M32 21H39V29H32Z"/>
+      <path stroke="#B66940" stroke-width="1.4" d="M35.5 15V21"/>
+    </g>
+  </defs>
+  <rect width="1320" height="312" rx="28" fill="#EBF2FF"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="68" y="163" fill="#152440" font-weight="700" font-size="105" letter-spacing="-5">Study Timer</text>
+    <text x="73" y="224" fill="#324E84" font-size="36" letter-spacing="-.8">An <tspan font-weight="700" fill="#204ECC">Afsm</tspan> sample for Jetpack Compose</text>
+  </g>
+  <g transform="translate(953 150) rotate(-9)">
+    <circle cy="9" r="130" fill="#C7D9FD"/>
+    <circle r="123" fill="white" stroke="#B5CBFA" stroke-width="15"/>
+    <use xlink:href="#ticks" stroke="#5876B2"/>
+    <path d="M105 -64A123 123 0 1 1 0 -123" fill="none" stroke="#2556DC" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="105" cy="-64" r="13" fill="#2556DC"/>
+    <circle cx="105" cy="-64" r="6" fill="white"/>
+    <use xlink:href="#book" transform="scale(3.03)"/>
+  </g>
+  <g transform="translate(1157 194) rotate(10) scale(.685)">
+    <circle cy="9" r="135" fill="#BEDDE2"/>
+    <circle r="123" fill="white" stroke="#A4E4D9" stroke-width="17"/>
+    <use xlink:href="#ticks" stroke="#419E91"/>
+    <path d="M103 67A123 123 0 1 1 0 -123" fill="none" stroke="#007D70" stroke-width="17" stroke-linecap="round"/>
+    <circle cx="103" cy="67" r="14" fill="#007D70"/>
+    <circle cx="103" cy="67" r="6" fill="white"/>
+    <use xlink:href="#cup" transform="scale(2.85)"/>
+  </g>
+</svg>
