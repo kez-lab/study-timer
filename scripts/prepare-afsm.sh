@@ -2,7 +2,7 @@
 # Build the known Afsm revision without changing its checkout or the user's Maven Local.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-revision=e5999d258b60437a68b79d3b9b8969fe9f63ef7a
+revision=a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d
 if (( $# > 1 )); then
     printf 'Usage: %s [path/to/Afsm]\n' "$0" >&2
     exit 2

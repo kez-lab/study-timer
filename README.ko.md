@@ -31,7 +31,7 @@ cd afsm-study-timer
 ./gradlew :app:assembleDebug
 ```
 
-Android Studio에서 프로젝트를 열고 **app**을 실행합니다. [준비 스크립트](scripts/prepare-afsm.sh)는 [Afsm 커밋 `e5999d2`](https://github.com/kez-lab/afsm/commit/e5999d258b60437a68b79d3b9b8969fe9f63ef7a)를 가져와 라이브러리와 그래프 플러그인을 프로젝트의 `.local/m2`에 빌드합니다. 로컬에 Afsm 저장소가 있으면 `./scripts/prepare-afsm.sh ../Afsm`처럼 경로를 지정할 수 있습니다.
+Android Studio에서 프로젝트를 열고 **app**을 실행합니다. [준비 스크립트](scripts/prepare-afsm.sh)는 [Afsm 커밋 `a5dd8f6`](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d)를 가져와 라이브러리와 그래프 플러그인을 프로젝트의 `.local/m2`에 빌드합니다. 로컬에 Afsm 저장소가 있으면 `./scripts/prepare-afsm.sh ../Afsm`처럼 경로를 지정할 수 있습니다.
 
 **10초 체험**은 시간 선택 버튼 오른쪽의 조절 아이콘에서 시작합니다. **10초로 체험하기 → 집중 시작**을 누른 뒤 **기록**을 열어 보세요. 집중을 끝까지 마쳤을 때만 기록이 쌓입니다. 기본값은 집중 25분, 휴식 5분이고 각각 1~99분 사이로 바꿀 수 있습니다.
 

@@ -26,7 +26,7 @@ class TimerViewModel(
     private val sender = afsmHost(
         machine = syncMachine,
         initialState = if (pending.isEmpty()) syncMachine.initialState else SyncState(SyncPhase.Offline, pending),
-        commandHandler = { command: Upload, send ->
+        commandHandler = { command: Upload ->
             val session = command.session
             val success = upload(session)
             if (success) {
@@ -44,7 +44,7 @@ class TimerViewModel(
     private val clock = afsmHost(
         machine = timerMachine,
         initialState = TimerState(if (restoredRun == null) book.phase else TimerPhase.Ready, book.plan),
-        commandHandler = { command: TimerCommand, send ->
+        commandHandler = { command: TimerCommand ->
             when (command) {
                 is TimerCommand.Wait -> {
                     val run = command.run

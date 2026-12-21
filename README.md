@@ -31,7 +31,7 @@ cd afsm-study-timer
 ./gradlew :app:assembleDebug
 ```
 
-Open the project in Android Studio and run **app**. The [setup script](scripts/prepare-afsm.sh) fetches [Afsm at `e5999d2`](https://github.com/kez-lab/afsm/commit/e5999d258b60437a68b79d3b9b8969fe9f63ef7a) and builds the library and graph plugin into `.local/m2`. To use an existing checkout, run `./scripts/prepare-afsm.sh ../Afsm` instead.
+Open the project in Android Studio and run **app**. The [setup script](scripts/prepare-afsm.sh) fetches [Afsm at `a5dd8f6`](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d) and builds the library and graph plugin into `.local/m2`. To use an existing checkout, run `./scripts/prepare-afsm.sh ../Afsm` instead.
 
 **Try it in 10 seconds.** The app is in Korean. Tap the sliders next to the presets, choose **10초로 체험하기** (10-second demo), then **집중 시작** (Start focus). Open **기록** (History) to see the result. Only completed focus sessions count.
 
