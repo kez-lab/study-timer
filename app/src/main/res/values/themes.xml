@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.StudyTimer" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F8FAFE</item>
+    </style>
+</resources>

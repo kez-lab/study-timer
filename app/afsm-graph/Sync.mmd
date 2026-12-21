@@ -1,0 +1,14 @@
+stateDiagram-v2
+  [*] --> Idle
+  state Idle
+  state Sending
+  note right of Sending
+    entry / Upload first
+  end note
+  state Offline
+  Idle --> Sending: Enqueue
+  Sending --> Offline: Result [failed]
+  Sending --> Idle: Result [uploaded last]
+  Sending --> Sending: Result [more pending] / Upload next
+  Offline --> Sending: Enqueue
+  Offline --> Sending: Retry

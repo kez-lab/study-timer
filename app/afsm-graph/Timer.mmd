@@ -1,0 +1,20 @@
+stateDiagram-v2
+  [*] --> Ready
+  state Ready
+  state Running
+  note right of Running
+    entry / invoke Await deadline
+    exit / cancel timer/deadline
+  end note
+  state Paused
+  state Finished
+  Ready --> Running: Start
+  Ready --> Running: Restore
+  Running --> Ready: Reset
+  Running --> Paused: Stop [pause]
+  Running --> Finished: Stop [focus complete] / Record focus
+  Running --> Finished: Stop [break complete]
+  Paused --> Running: Start
+  Paused --> Ready: Reset
+  Finished --> Ready: Configure
+  Finished --> Running: Start
