@@ -36,19 +36,23 @@ val timerMachine: AfsmDefaultMachine<TimerState, TimerEvent, TimerCommand> = afs
             case("pause", condition = {
                 event.id == phase.run.id && event.atMs < phase.run.deadlineMs
             }) {
-                transitionTo<Paused> { Paused(phase.run.remaining(event.atMs)) }
+                transitionTo<Paused> {
+                    val left = phase.run.remaining(event.atMs)
+                    Paused(left, phase.run.activeUntil(data.seconds, left))
+                }
             }
             case("focus complete", condition = {
                 event.id == phase.run.id && event.atMs >= phase.run.deadlineMs && data.mode == Mode.Focus
             }) {
                 command("Record focus") {
-                    TimerCommand.Record(Session(phase.run.id, phase.run.endEpochMs, data.seconds))
+                    TimerCommand.Record(phase.run.complete(data.seconds))
                 }
                 transitionTo(Finished)
             }
             case("break complete", condition = {
                 event.id == phase.run.id && event.atMs >= phase.run.deadlineMs && data.mode == Mode.Break
             }) {
+                command("Record local break") { TimerCommand.RecordRest(phase.run.complete(data.seconds)) }
                 transitionTo(Finished)
             }
         }
@@ -56,7 +60,7 @@ val timerMachine: AfsmDefaultMachine<TimerState, TimerEvent, TimerCommand> = afs
 
     phase<Paused> {
         on<TimerEvent.Start> {
-            transitionTo<Running> { event.runningFor(phase.remainingMs) }
+            transitionTo<Running> { event.runningFor(phase.remainingMs, phase.prior) }
         }
         on<TimerEvent.Reset> { transitionTo(Ready) }
         on<TimerEvent.Stop> { ignore(reason = "Already paused") }

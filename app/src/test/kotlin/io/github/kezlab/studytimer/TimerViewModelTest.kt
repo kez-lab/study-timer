@@ -59,7 +59,7 @@ class TimerViewModelTest {
         first.viewModelScope.cancel()
         val second = open()
         runCurrent()
-        assertEquals(TimerPhase.Paused(6_877), second.timer.value.phase)
+        assertEquals(TimerPhase.Paused(6_877, listOf(Span(100_000, 103_123))), second.timer.value.phase)
         second.start()
         runCurrent()
         advanceTimeBy(6_877)
@@ -67,12 +67,15 @@ class TimerViewModelTest {
         assertEquals(TimerPhase.Finished, second.timer.value.phase)
         assertEquals(1, uploads.size)
         assertTrue(disk.entries.single().synced)
+        assertEquals(listOf(Span(100_000, 103_123), Span(118_123, 125_000)), uploads.single().spans)
         second.start()
         runCurrent()
         advanceTimeBy(10_000)
         runCurrent()
         assertEquals(TimerPhase.Finished, second.timer.value.phase)
         assertEquals(1, uploads.size)
+        assertEquals(10, disk.rests.single().seconds)
+        assertEquals(1, disk.entries.size)
     }
 
     @Test fun offlineCompletionSurvivesRecreationUntilExplicitRetry() = runTest(dispatcher) {

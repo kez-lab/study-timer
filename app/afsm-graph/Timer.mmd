@@ -13,7 +13,7 @@ stateDiagram-v2
   Running --> Ready: Reset
   Running --> Paused: Stop [pause]
   Running --> Finished: Stop [focus complete] / Record focus
-  Running --> Finished: Stop [break complete]
+  Running --> Finished: Stop [break complete] / Record local break
   Paused --> Running: Start
   Paused --> Ready: Reset
   Finished --> Ready: Configure
