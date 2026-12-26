@@ -58,7 +58,7 @@ class SessionApiTest {
     @Test fun failedLoginDoesNotForwardCredentialsOnRedirect() = runBlocking {
         server.enqueue(MockResponse(code = 307, headers = okhttp3.Headers.headersOf("Location", "/other")))
         try {
-            api.signIn("guest", "fixture-only", null)
+            api.signIn("guest", "12341234", null)
             fail("redirect must fail")
         } catch (e: ServiceProblem) {
             assertEquals(307, e.status)

@@ -46,7 +46,7 @@ class SocialTest(unittest.TestCase):
             conn.close()
 
     def credentials(self, login):
-        return {"login": login, "password": "fixture password for " + login}
+        return {"login": login, "password": "12341234"}
 
     def register(self, login, nickname):
         status, account = self.call(None, "register", dict(self.credentials(login), nickname=nickname))
@@ -77,7 +77,7 @@ class SocialTest(unittest.TestCase):
         self.assertEqual(self.call(None, "register", dict(creds, nickname="이름"))[0], 409)
         for nickname in (" ", "홍\n길동", "a" * 30, None):
             self.assertEqual(self.call(None, "register", dict(self.credentials("other"), nickname=nickname))[0], 400)
-        self.assertEqual(self.call(None, "login", dict(creds, password="something else"))[0], 401)
+        self.assertEqual(self.call(None, "login", dict(creds, password="43214321"))[0], 401)
         self.assertEqual(self.call(None, "sessions")[0], 401)
         self.assertEqual(self.call(self.alice, "nickname", {"nickname": "봄날"})[0], 200)
         self.assertEqual(self.call(self.alice, "logout", {})[0], 200)
@@ -206,3 +206,36 @@ class SocialTest(unittest.TestCase):
         self.assertEqual(self.call(a, "shop", dict(action="equip", character="otter"))[0], 200)
         self.assertEqual(self.board(a)["wallet"]["equipped"], "otter")
         self.assertNotIn("otter", self.board(self.bob)["wallet"]["owned"])
+
+    def test_idle_device_does_not_mask_another_timer(self):
+        self.connect()
+        a, b = self.alice, self.bob
+        status, spare = self.call(None, "login", self.credentials("bobby"))
+        self.assertEqual(status, 200)
+
+        def peer_state():
+            return next(r["state"] for r in self.board(a)["members"] if r["id"] == b["profile"]["id"])
+
+        self.board(b, "studying", 60_000)
+        self.now += 1000
+        self.board(spare)
+        self.assertEqual(peer_state(), "studying")
+        self.board(spare, "resting", 10_000)
+        self.assertEqual(peer_state(), "resting")
+        self.now += 10_000
+        self.assertEqual(peer_state(), "studying")
+        self.assertEqual(self.call(b, "logout", {})[0], 200)
+        self.assertEqual(peer_state(), "idle")
+        self.now += 16_000
+        self.assertEqual(peer_state(), "offline")
+
+    def test_different_simultaneous_purchases_cannot_overdraw(self):
+        self.assertEqual(self.save(self.alice, 1500)[0], 201)
+
+        def buy(item):
+            return self.call(self.alice, "shop", {"action": "buy", "character": item})[0]
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(buy, ("otter", "owl"))), [200, 409])
+        wallet = self.board(self.alice)["wallet"]
+        self.assertEqual(len(wallet["owned"]), 2)
+        self.assertEqual(wallet["points"], 20 if "otter" in wallet["owned"] else 0)

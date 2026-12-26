@@ -104,7 +104,8 @@ def summary(db, person, dates, now):
     week_ms = study_ms(db, person["id"], monday, tomorrow)
     today_ms = study_ms(db, person["id"], today, tomorrow)
     last = db.execute("SELECT activity,until_ms FROM tokens WHERE owner=? AND expires>? AND seen>? "
-                      "ORDER BY seen DESC,rowid DESC LIMIT 1", (person["id"], now, now - 25_000)).fetchone()
+                      "ORDER BY (activity != 'idle' AND until_ms>?) DESC, seen DESC, rowid DESC LIMIT 1",
+                      (person["id"], now, now - 25_000, now)).fetchone()
     state = "offline" if not last else (last["activity"] if now < last["until_ms"] else "idle")
     return dict(id=person["id"], nickname=person["nickname"], character=person["equipped"],
                 state=state, todayMs=today_ms, weekMs=week_ms)

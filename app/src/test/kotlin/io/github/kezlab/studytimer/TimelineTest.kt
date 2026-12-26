@@ -43,6 +43,16 @@ class TimelineTest {
             emptyList(), seoul).values.single().focusMs)
     }
 
+    @Test fun immediateResumePreservesOlderPauseGaps() {
+        val prior = listOf(Span(10_000, 12_000), Span(15_000, 18_000))
+        val resumed = Run("again", deadlineMs = 23_000, endEpochMs = 23_000, prior = prior)
+        val record = resumed.complete(10)
+        assertEquals(listOf(Span(10_000, 12_000), Span(15_000, 23_000)), record.intervals())
+        assertEquals(10_000L, record.intervals().coveredMs())
+        val corrected = resumed.copy(endEpochMs = 22_000).complete(10)
+        assertEquals(listOf(Span(9_000, 11_000), Span(14_000, 22_000)), corrected.intervals())
+    }
+
     @Test fun midnightEndAndDaylightSavingBoundaries() {
         val zone = ZoneId.of("America/New_York")
         val midnight = Session("a", ms("2026-03-08T05:00:00Z"), 60)

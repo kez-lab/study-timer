@@ -37,13 +37,13 @@ class StudyModelTest {
     @Test fun logoutWhileLoadingCannotReplaceTheNewOwnersRecords() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         service.gate = gate
-        model.signIn("alice", "test", "가을")
+        model.signIn("alice", "12341234", "가을")
         runCurrent()
         assertEquals("alice", model.state.value.profile?.id)
         assertTrue(service.started)
         model.logout()
         assertNull(disk.access())
-        model.signIn("bobby", "test", "겨울")
+        model.signIn("bobby", "12341234", "겨울")
         runCurrent()
         gate.complete(Unit)
         runCurrent()
@@ -57,7 +57,7 @@ class StudyModelTest {
     }
 
     @Test fun expiryReturnsToGuestButNetworkLossKeepsTheNotebook() = runTest(dispatcher) {
-        model.signIn("alice", "test", "가을")
+        model.signIn("alice", "12341234", "가을")
         runCurrent()
         service.error = IOException()
         model.refresh()
@@ -77,7 +77,7 @@ class StudyModelTest {
     @Test fun unsentWorkAndGuestPurchasesStayWithTheirOwner() = runTest(dispatcher) {
         disk.notebook(null).save(Notebook(entries = listOf(Entry(Session("guest", 800_000, 300)))))
         model.shop(Buddy.Otter, true)
-        model.signIn("alice", "test", "가을")
+        model.signIn("alice", "12341234", "가을")
         runCurrent()
         assertFalse("otter" in model.state.value.wallet.owned)
         assertTrue(service.uploads.isEmpty())

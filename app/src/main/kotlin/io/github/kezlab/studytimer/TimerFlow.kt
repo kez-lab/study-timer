@@ -34,11 +34,13 @@ data class Run(
         val start = endEpochMs - seconds * 1_000L + prior.sumOf { it.duration }
         val end = endEpochMs - leftMs
         if (end <= start) return prior
-        // If the wall clock moved backwards during a pause, preserve the timed duration.
-        if (prior.isNotEmpty() && prior.last().endMs >= start) {
-            return listOf(Span(endEpochMs - seconds * 1_000L, end))
-        }
-        return prior + Span(start, end)
+        val previous = prior.lastOrNull() ?: return listOf(Span(start, end))
+        if (previous.endMs < start) return prior + Span(start, end)
+        // Join touching spans without filling earlier pauses. If the wall clock moved
+        // backwards, rebase the previous spans together to preserve elapsed lengths.
+        val shift = start - previous.endMs
+        val earlier = prior.dropLast(1).map { Span(it.startMs + shift, it.endMs + shift) }
+        return earlier + Span(previous.startMs + shift, end)
     }
 
     fun complete(seconds: Int) = Session(id, endEpochMs, seconds,
