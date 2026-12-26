@@ -11,6 +11,8 @@ import java.time.ZoneId
 
 class ServiceProblem(val status: Int, val reason: String) : IOException(reason)
 
+const val LOOPBACK = "http://127.0.0.1:8765"
+
 interface StudyService {
     suspend fun upload(session: Session, auth: Access? = null): Boolean
     suspend fun signIn(login: String, password: String, nickname: String?): Access
@@ -23,12 +25,16 @@ interface StudyService {
 }
 
 // Each authenticated call receives the immutable session that originated it.
-class SessionApi(private val endpoint: String = "http://127.0.0.1:8765") : StudyService {
+class SessionApi(
+    private val endpoint: String = LOOPBACK,
+    private val guestEndpoint: String = LOOPBACK,
+) : StudyService {
     private suspend inline fun <reified T> request(
         path: String, auth: Access? = null, body: JsonObject? = null,
         method: String = if (body == null) "GET" else "POST",
     ): T = withContext(Dispatchers.IO) {
-        val connection = URL("$endpoint$path").openConnection() as HttpURLConnection
+        val origin = if (path.startsWith("/v1/")) endpoint else guestEndpoint
+        val connection = URL("$origin$path").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.connectTimeout = 2_000

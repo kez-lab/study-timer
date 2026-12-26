@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     kotlin("plugin.serialization")
@@ -5,6 +7,16 @@ plugins {
     id("com.google.devtools.ksp")
     id("io.github.kez-lab.afsm.graph")
 }
+
+val serviceOrigin = providers.gradleProperty("studyApiOrigin").orNull?.let { value ->
+    val uri = URI(value)
+    require(uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null &&
+        uri.rawQuery == null && uri.rawFragment == null && uri.rawPath in listOf("", "/") &&
+        (uri.port == -1 || uri.port in 1..65535) && !uri.rawAuthority.endsWith(":")) {
+        "studyApiOrigin must be an HTTPS origin with no credentials, path, query or fragment"
+    }
+    "https://${uri.host.lowercase()}" + if (uri.port in listOf(-1, 443)) "" else ":${uri.port}"
+}.orEmpty()
 
 android {
     namespace = "io.github.kezlab.studytimer"
@@ -16,9 +28,13 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "0.2.0"
+        buildConfigField("String", "STUDY_API_ORIGIN", "\"$serviceOrigin\"")
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

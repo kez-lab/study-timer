@@ -12,7 +12,8 @@ class SessionApiTest {
     private val session = Session("75fad622-9ada-47b7-af2a-538087486cc5", 110_000, 10)
     private val saved = """{"id":"${session.id}","endedAtMs":110000,"seconds":10}"""
     private val server = MockWebServer().apply { start() }
-    private val api = SessionApi("http://127.0.0.1:${server.port}")
+    private val origin = "http://127.0.0.1:${server.port}"
+    private val api = SessionApi(origin, origin)
 
     @After fun stop() = server.close()
 
@@ -63,6 +64,23 @@ class SessionApiTest {
             assertEquals(307, e.status)
         }
         assertEquals(1, server.requestCount)
+    }
+
+    @Test fun guestNeverUsesTheConfiguredAccountService() = runBlocking {
+        val guest = MockWebServer().apply { start() }
+        try {
+            val client = SessionApi("http://127.0.0.1:${server.port}", "http://127.0.0.1:${guest.port}")
+            guest.enqueue(MockResponse(code = 201, body = saved))
+            server.enqueue(MockResponse(code = 201, body = saved))
+            assertTrue(client.upload(session))
+            assertEquals(0, server.requestCount)
+            assertEquals("/sessions/${session.id}", guest.takeRequest().url.encodedPath)
+            assertTrue(client.upload(session, Access("token", Profile("a", "a", "12345678"))))
+            assertEquals("/v1/sessions/${session.id}", server.takeRequest().url.encodedPath)
+            assertEquals(1, guest.requestCount)
+        } finally {
+            guest.close()
+        }
     }
 
     @Test fun leavesRejectedRecordsPending() = runBlocking {

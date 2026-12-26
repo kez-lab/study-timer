@@ -21,9 +21,15 @@ interface AccountStore {
     fun saveWallet(owner: String?, wallet: Wallet)
 }
 
-class DeviceStore(private val prefs: SharedPreferences) : AccountStore {
-    override fun notebook(owner: String?) = StudyStore(prefs, owner)
-    private fun walletKey(owner: String?) = "wallet.${owner ?: "local"}"
+class ServiceScope(private val origin: String) {
+    val identityKey = if (origin == LOOPBACK) "identity" else "identity.$origin"
+    fun ownerKey(owner: String?) = if (owner == null || origin == LOOPBACK) owner else "$origin#$owner"
+}
+
+class DeviceStore(private val prefs: SharedPreferences, origin: String) : AccountStore {
+    private val scope = ServiceScope(origin)
+    override fun notebook(owner: String?) = StudyStore(prefs, scope.ownerKey(owner))
+    private fun walletKey(owner: String?) = "wallet.${scope.ownerKey(owner) ?: "local"}"
 
     override fun wallet(owner: String?): Wallet = prefs.getString(walletKey(owner), null)?.let {
         Json.decodeFromString<Wallet>(it)
@@ -49,17 +55,17 @@ class DeviceStore(private val prefs: SharedPreferences) : AccountStore {
 
     override fun setAccess(auth: Access?) {
         if (auth == null) {
-            prefs.edit { remove("identity") }
+            prefs.edit { remove(scope.identityKey) }
             return
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val sealed = cipher.iv + cipher.doFinal(Json.encodeToString(auth).toByteArray())
-        prefs.edit { putString("identity", Base64.encodeToString(sealed, Base64.NO_WRAP)) }
+        prefs.edit { putString(scope.identityKey, Base64.encodeToString(sealed, Base64.NO_WRAP)) }
     }
 
     override fun access(): Access? {
-        val value = prefs.getString("identity", null) ?: return null
+        val value = prefs.getString(scope.identityKey, null) ?: return null
         return runCatching {
             val sealed = Base64.decode(value, Base64.NO_WRAP)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")

@@ -54,6 +54,17 @@ class TimelineTest {
         assertEquals(1_200_000L, days.getValue(LocalDate.parse("2026-11-01")).focusMs)
     }
 
+    @Test fun changingServiceOriginIsolatesCredentialsAndAccountData() {
+        val local = ServiceScope(LOOPBACK)
+        val own = ServiceScope("https://timer.example.org")
+        val other = ServiceScope("https://other.example.org")
+        assertEquals("identity", local.identityKey)
+        assertNotEquals(local.identityKey, own.identityKey)
+        assertNotEquals(other.identityKey, own.identityKey)
+        assertNotEquals(own.ownerKey("a"), other.ownerKey("a"))
+        assertEquals(local.ownerKey(null), own.ownerKey(null))
+    }
+
     @Test fun upgradeKeepsGuestAndPendingRecords() {
         val before = """{"entries":[{"session":{"id":"old","endedAtMs":90000,"seconds":25}}]}"""
         val migrated = Json.decodeFromString<Notebook>(before)
