@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("study", MODE_PRIVATE) }
     private val model by viewModels<TimerViewModel> {
         viewModelFactory {
-            initializer { TimerViewModel(StudyStore(prefs), SessionApi()::upload) }
+            initializer { TimerViewModel(StudyStore(prefs), { SessionApi().upload(it) }) }
         }
     }
 
