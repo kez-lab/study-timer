@@ -27,3 +27,7 @@ One point per accumulated 60 completed focus seconds. Sub-minute remainders carr
 ## AC-09 · Scope and delivery
 
 Retain existing anonymous retry demonstration. Verify offline completion, lost replies, stale events and no duplicate reward. Keep InApp MCP out of this change. Record tests and sanitized emulator evidence before branch publication. Use a pull request, then merge after verification.
+
+### AC-05 transport addendum
+
+The default build uses the included service at device loopback. A developer may supply an HTTPS origin at build time for account routes. Reject cleartext custom origins, embedded credentials, paths, query strings and fragments. Never forward credentials across redirects. Switching origins must not reuse an identity, signed-in notebook or wallet belonging to another service. The anonymous guest fixture stays on loopback in both builds. Verify origin rejection, compile the opt-in build and test separate route selection without connecting to a third party.
