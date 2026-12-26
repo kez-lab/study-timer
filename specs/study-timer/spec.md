@@ -10,7 +10,7 @@ Rename the GitHub repository to `kez-lab/study-timer`. Keep application ID, pref
 
 The history tab opens on today. Navigate adjacent months and return to today. Mark dates with any completed focus, including ten-second sessions, independently of selection and sync state. Show a readable selected-day total, count and chronological focus/rest segments with local start and end times. An empty selected day explains how records appear. Retry remains reachable even on an empty date.
 
-Use half-open active intervals in milliseconds. Split at real local midnight in the viewer's time zone, including short and long days. Exclude pause gaps, reset and unfinished sessions. One completed focus with several segments counts once per day it touches. Keep completed breaks local, visible on the timeline and out of the focus totals, sync queue and points. Legacy entries lack gaps and use end minus duration. Sub-second fragments may be rounded only for display.
+Use half-open active intervals in milliseconds. Split at real local midnight in the viewer's time zone, including short and long days. Exclude pause gaps, reset and unfinished sessions. One completed focus with several segments counts once per day it touches. Keep completed breaks local, visible on the timeline and out of the focus totals, sync queue and points. Legacy entries lack gaps and use end minus duration. Sub-second fragments may be rounded only for display. When two devices report overlapping focus, count each millisecond once for totals, points and comparisons.
 
 ## AC-04 to AC-07 · Accounts and friends
 
