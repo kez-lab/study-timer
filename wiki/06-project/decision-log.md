@@ -10,3 +10,10 @@
 ## 2026-12-27 · Connecting separate devices
 
 The first two-emulator walk-through used a single loopback service through two reverse tunnels. For AC-04–07 also support a developer-supplied HTTPS origin for account endpoints. Keep guest demo traffic on loopback and credentials isolated by origin. Hosting, exposure of the test service to the internet and operational hardening are out of scope.
+
+## 2026-12-27 · Test data and overlapping clients
+
+- Use unmistakable numeric dummy inputs for passwords in isolated tests. Keep the service's eight-character minimum. Use invented nicknames and discard temporary databases and device accounts. Never record a password, usable token or live invitation in shared QA evidence.
+- Assumption for multiple devices. A running timer on one device wins over another device merely viewing the account. Among simultaneous runs, show the most recently reported active one. Each device retains its own expiry and logout.
+- Adjacent active spans can join. Preserve earlier pause gaps when that happens.
+- Verify acceptance values against the Android and service results for the documented scenarios. A green test with an unrelated name or expected value cannot prove the contract.

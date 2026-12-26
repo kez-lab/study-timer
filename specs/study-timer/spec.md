@@ -31,3 +31,10 @@ Retain existing anonymous retry demonstration. Verify offline completion, lost r
 ### AC-05 transport addendum
 
 The default build uses the included service at device loopback. A developer may supply an HTTPS origin at build time for account routes. Reject cleartext custom origins, embedded credentials, paths, query strings and fragments. Never forward credentials across redirects. Switching origins must not reuse an identity, signed-in notebook or wallet belonging to another service. The anonymous guest fixture stays on loopback in both builds. Verify origin rejection, compile the opt-in build and test separate route selection without connecting to a third party.
+
+### AC-03, AC-05, AC-07 and AC-09 verification refinements
+
+- A pause and immediate resume at the same millisecond cannot erase an earlier pause gap. Preserve every disjoint active interval.
+- Automated login examples use obvious numeric placeholders satisfying the eight-character minimum. Only disposable accounts and synthetic data may appear in device evidence. Exclude input values, tokens and private device data from reports.
+- For multiple devices on one account, fresh running study or rest takes priority over idle. Use the most recently seen active timer. Logout or expiry removes only the corresponding device's activity.
+- Compare the acceptance objects in the sourced proposal against observed values from passing tests and the Android build configuration. Fail and discard the previous report on mismatches. Keep emulator observations separate from the automated result.
