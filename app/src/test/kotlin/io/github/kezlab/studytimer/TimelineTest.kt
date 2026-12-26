@@ -1,6 +1,7 @@
 package io.github.kezlab.studytimer
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.put
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.Instant
@@ -16,6 +17,10 @@ class TimelineTest {
         val end = ms("2024-02-29T15:05:00Z")
         val session = Session("one", end, 600)
         val days = timeline(listOf(Entry(session)), emptyList(), seoul)
+        observe("AC-02") {
+            put("markedDays", days.values.count { it.focusMs > 0 })
+            put("focusSeconds", days.values.sumOf { it.focusMs } / 1000)
+        }
         assertEquals(2, days.size)
         assertEquals(300_000L, days.getValue(LocalDate.parse("2024-02-29")).focusMs)
         assertEquals(300_000L, days.getValue(LocalDate.parse("2024-03-01")).focusMs)
@@ -31,6 +36,11 @@ class TimelineTest {
         ))
         val rest = Session("b", end + 60_000, 60)
         val day = timeline(listOf(Entry(session)), listOf(rest), seoul).values.single()
+        observe("AC-03") {
+            put("focusSeconds", day.focusMs / 1000)
+            put("restSeconds", day.restMs / 1000)
+            put("segments", day.segments.size)
+        }
         assertEquals(600_000L, day.focusMs)
         assertEquals(60_000L, day.restMs)
         assertEquals(3, day.segments.size)
@@ -79,6 +89,11 @@ class TimelineTest {
         val before = """{"entries":[{"session":{"id":"old","endedAtMs":90000,"seconds":25}}]}"""
         val migrated = Json.decodeFromString<Notebook>(before)
         assertEquals(Span(65_000, 90_000), migrated.entries.single().session.intervals().single())
+        observe("AC-01") {
+            put("applicationId", BuildConfig.APPLICATION_ID)
+            put("guestPreserved", notebookKey(null) == "notebook" &&
+                migrated.entries.single().session.id == "old" && !migrated.entries.single().synced)
+        }
         assertFalse(migrated.entries.single().synced)
         assertTrue(migrated.rests.isEmpty())
         assertEquals("notebook", notebookKey(null))

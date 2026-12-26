@@ -1,5 +1,6 @@
 package io.github.kezlab.studytimer
 
+import kotlinx.serialization.json.put
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -25,6 +26,22 @@ class CommunityTest {
         val rest = timerMachine.transition(ready, TimerEvent.Configure(Plan(Mode.Break))).state
         val active = timerMachine.transition(rest, TimerEvent.Start("b", Moment(0, 0))).state
         assertEquals(Presence("resting", 300_000), active.presence(0))
+    }
+
+    @Test fun companionFollowsTheActualTimerPhase() {
+        val ready = timerMachine.initialState
+        assertEquals(Pose.Ready, ready.pose())
+        val active = timerMachine.transition(ready, TimerEvent.Start("a", Moment(0, 0))).state
+        assertEquals(Pose.Read, active.pose())
+        val paused = timerMachine.transition(active, TimerEvent.Stop("a", 1)).state
+        assertEquals(Pose.Pause, paused.pose())
+        val finished = timerMachine.transition(active, TimerEvent.Stop("a", 1_500_000)).state
+        assertEquals(Pose.Done, finished.pose())
+        val rest = timerMachine.transition(finished, TimerEvent.Start("b", Moment(1_500_000, 1_500_000))).state
+        assertEquals(Pose.Rest, rest.pose())
+        observe("AC-08") {
+            put("pose", if (active.pose() == Pose.Read) "reading" else active.pose().name)
+        }
     }
 
     @Test fun guestCreditUsesCompletedMinutesAndCannotDoubleCharge() {

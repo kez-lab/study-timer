@@ -80,8 +80,13 @@ class SocialTest(unittest.TestCase):
         self.assertEqual(self.call(None, "login", dict(creds, password="43214321"))[0], 401)
         self.assertEqual(self.call(None, "sessions")[0], 401)
         self.assertEqual(self.call(self.alice, "nickname", {"nickname": "봄날"})[0], 200)
+        self.assertEqual(self.save(self.alice, 60)[0], 201)
         self.assertEqual(self.call(self.alice, "logout", {})[0], 200)
-        self.assertEqual(self.call(self.alice, "sessions")[0], 401)
+        old_status, _ = self.call(self.alice, "sessions")
+        self.assertEqual(old_status, 401)
+        status, others = self.call(self.bob, "sessions")
+        self.assertEqual((status, others), (200, []))
+        self.observation = ("AC-05", dict(oldTokenStatus=old_status, otherUsersEntries=len(others)))
         status, again = self.call(None, "login", creds)
         self.assertEqual(status, 200)
         self.assertEqual(again["profile"]["nickname"], "봄날")
@@ -109,8 +114,14 @@ class SocialTest(unittest.TestCase):
         self.assertNotIn(a["profile"]["code"], json.dumps(board))
         self.assertNotIn("alice", json.dumps(board))
         self.assertEqual(self.friend(a, b, "remove"), 200)
-        self.assertEqual(len(self.board(b)["members"]), 1)
+        removed = self.board(b)
+        self.assertEqual(len(removed["members"]), 1)
         self.assertEqual(len(self.board(a)["members"]), 1)
+
+        def visible(snapshot):
+            return any(r["id"] == a["profile"]["id"] for r in snapshot["members"])
+        self.observation = ("AC-04", dict(visibleBefore=visible(pending), visibleAfter=visible(board),
+                                          visibleAfterRemoval=visible(removed)))
 
     def test_private_intervals_and_replay(self):
         a, b = self.alice, self.bob
@@ -138,6 +149,9 @@ class SocialTest(unittest.TestCase):
         rows = self.board(a)["members"]
         self.assertEqual(sorted((r["todayMs"], r["weekMs"]) for r in rows),
                          [(600_000, 2_100_000), (1_500_000, 1_500_000)])
+        top, second = sorted((r["todayMs"] for r in rows), reverse=True)
+        self.observation = ("AC-06", dict(leadingSeconds=top // 1000, otherSeconds=second // 1000,
+                                          visibleRows=len(rows)))
         rows = self.board(a, zone="Asia/Seoul")["members"]
         self.assertEqual(sorted(r["todayMs"] for r in rows), [1_200_000, 1_500_000])
 
@@ -148,15 +162,19 @@ class SocialTest(unittest.TestCase):
         def observed():
             return next(r["state"] for r in self.board(a)["members"] if r["id"] == b["profile"]["id"])
         self.board(b, "studying", 60_000)
-        self.assertEqual(observed(), "studying")
+        focus = observed()
+        self.assertEqual(focus, "studying")
         self.board(b)
         self.assertEqual(observed(), "idle")
         self.board(b, "resting", 5_000)
-        self.assertEqual(observed(), "resting")
+        rest = observed()
+        self.assertEqual(rest, "resting")
         self.now += 5_001
         self.assertEqual(observed(), "idle")
         self.now += 26_000
-        self.assertEqual(observed(), "offline")
+        expired = observed()
+        self.assertEqual(expired, "offline")
+        self.observation = ("AC-07", dict(focus=focus, rest=rest, expired=expired))
         self.board(b, "studying", 60_000)
         self.call(b, "logout", {})
         self.assertEqual(observed(), "offline")
@@ -197,12 +215,15 @@ class SocialTest(unittest.TestCase):
         self.assertEqual(self.save(a, 299)[0], 201)
         self.assertEqual(self.board(a)["wallet"]["points"], 4)
         self.assertEqual(self.save(a, 1, self.now - 299_000)[0], 201)
+        balance = self.board(a)["wallet"]["points"]
         with ThreadPoolExecutor(4) as pool:
             purchases = list(pool.map(lambda _: buy(), range(4)))
         self.assertEqual([p[0] for p in purchases], [200] * 4)
         wallet = self.board(a)["wallet"]
         self.assertEqual(wallet["points"], 0)
         self.assertEqual(wallet["owned"].count("otter"), 1)
+        self.observation = ("AC-08", dict(spent=balance - purchases[0][1]["points"],
+                                          duplicateCharge=purchases[0][1]["points"] - wallet["points"]))
         self.assertEqual(self.call(a, "shop", dict(action="equip", character="otter"))[0], 200)
         self.assertEqual(self.board(a)["wallet"]["equipped"], "otter")
         self.assertNotIn("otter", self.board(self.bob)["wallet"]["owned"])
