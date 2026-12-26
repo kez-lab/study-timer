@@ -34,6 +34,9 @@ class TimelineTest {
         assertEquals(600_000L, day.focusMs)
         assertEquals(60_000L, day.restMs)
         assertEquals(3, day.segments.size)
+        assertEquals(listOf(1, 2, 1), day.segments.map { it.part })
+        assertEquals("2.1초", durationMs(2_086))
+        assertEquals("7.9초", durationMs(7_914))
         assertEquals(listOf(Mode.Focus, Mode.Focus, Mode.Break), day.segments.map { it.mode })
         assertEquals(1, day.count)
         assertEquals(600_000L, timeline(listOf(Entry(session), Entry(Session("c", end, 30))),

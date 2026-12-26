@@ -39,7 +39,10 @@ fun TimerTheme(mode: Mode, content: @Composable () -> Unit) {
             error = Color(0xFFAC460D),
         )
     }
-    MaterialTheme(colorScheme = palette, content = content)
+    MaterialTheme(colorScheme = palette.copy(
+        secondaryContainer = palette.primaryContainer,
+        onSecondaryContainer = palette.onPrimaryContainer,
+    ), content = content)
 }
 
 val colors: ColorScheme @Composable get() = MaterialTheme.colorScheme

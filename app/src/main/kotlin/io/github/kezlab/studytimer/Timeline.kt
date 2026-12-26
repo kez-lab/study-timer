@@ -7,6 +7,7 @@ import java.time.ZoneId
 
 data class Segment(
     val id: String, val mode: Mode, val span: Span, val synced: Boolean,
+    val part: Int, val parts: Int,
 )
 
 fun Iterable<Span>.coveredMs(): Long {
@@ -31,13 +32,16 @@ fun timeline(
 ): Map<LocalDate, StudyDay> {
     val days = mutableMapOf<LocalDate, MutableList<Segment>>()
     fun append(session: Session, mode: Mode, synced: Boolean) {
-        for (span in session.intervals()) {
+        val spans = session.intervals()
+        for ((index, span) in spans.withIndex()) {
             var start = span.startMs
             while (start < span.endMs) {
                 val date = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
                 val midnight = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
                 val end = minOf(midnight, span.endMs)
-                days.getOrPut(date) { mutableListOf() }.add(Segment(session.id, mode, Span(start, end), synced))
+                days.getOrPut(date) { mutableListOf() }.add(Segment(
+                    session.id, mode, Span(start, end), synced, index + 1, spans.size,
+                ))
                 start = end
             }
         }
