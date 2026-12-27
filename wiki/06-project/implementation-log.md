@@ -23,3 +23,5 @@
 | `4e8b013` | Connected AC-10 to measured JVM and artifact results. [Device observations](../05-qa/inapp-mcp.md) remain separate. |
 
 M07 uses the private Activity delegate and an existing-model-only lookup. See the [lifecycle check](../05-qa/inapp-mcp.md).
+
+M08 shares serial-specific ADB tunnels between the interactive client and smoke check. The [two-emulator check](../05-qa/inapp-mcp.md#m08--같은-포트에서-두-기기-구분) covers partial failure, isolated writes and cleanup.

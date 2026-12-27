@@ -69,6 +69,8 @@ python3 scripts/check-mcp-device.py --device "$device"
 
 이 검사는 임시 서버와 터널을 직접 준비합니다. 상점 5P 구매와 복원, 자정 기록, 10초 집중 후 전송 보류·실패·재시도를 한 번에 확인합니다. 수동으로 서버에 연결하기 전에 실행하세요.
 
+[에뮬레이터가 여러 대라면](docs/inapp-mcp.md#여러-에뮬레이터에서-확인하기) `python3 scripts/study_mcp.py --all`로 타이머 상태를 비교하세요. `python3 scripts/study_mcp.py --device emulator-5556 demo`는 한 기기에서만 메뉴를 엽니다. 두 명령 모두 임시 포워딩을 자동으로 정리합니다.
+
 [직접 조작하기](docs/inapp-mcp.md#직접-조작하기)의 연결을 마치면 `python3 scripts/study_mcp.py demo`에서 숫자로 테스트 조건을 바꿀 수 있습니다. [실측 결과와 스크린샷](wiki/05-qa/inapp-mcp.md)도 확인해 보세요.
 
 ## 라이브러리 사용 예와 검증

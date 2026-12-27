@@ -37,3 +37,7 @@
 ## [2026-12-27] verification | M07
 
 [Lifecycle checks](05-qa/inapp-mcp.md) passed on the JVM and Android 16.
+
+## [2026-12-27] implementation and verification | M08
+
+- [ST-MCP-MULTI](inapp-mcp.md#multiple-emulators) adds a read-only overview and explicit device selection. [M08 results](05-qa/inapp-mcp.md#m08--같은-포트에서-두-기기-구분) record the two-emulator exercise.
