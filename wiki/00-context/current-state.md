@@ -8,3 +8,4 @@ Study Timer 0.2.0 is a Kotlin/Compose Android app and a home for library example
 - [0.2 verification](../05-qa/verification-report-2026-12-27.md) covers the original nine Android acceptance objects. See [open questions](open-questions.md) for hosting and launch.
 - The [InApp MCP follow-up](../inapp-mcp.md) adds AC-10 and a separate test application. [Device results](../05-qa/inapp-mcp.md) cover guest checkpoints, per-device HTTP failures and the cost of preparing test state.
 - M07 keeps the tool registrations process-wide and resolves the current StudyModel for each call. The Activity delegate is private.
+- M08 adds [read-only comparison and single-device commands](../../docs/inapp-mcp.md#여러-에뮬레이터에서-확인하기) to the host client.

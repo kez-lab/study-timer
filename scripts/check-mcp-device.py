@@ -11,6 +11,7 @@ import time
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from adb_target import AdbDevice, SingleTarget
 from study_mcp import Client, McpError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mock-server"))
@@ -35,21 +36,7 @@ def wait(read, description, timeout=8):
     raise RuntimeError(f"Timed out waiting for {description}")
 
 
-class Device:
-    def __init__(self, serial):
-        self.serial = serial
-
-    def adb(self, *args):
-        return subprocess.check_output(["adb", "-s", self.serial, *args], text=True, timeout=12).strip()
-
-    @contextmanager
-    def tunnel(self, direction, local, remote):
-        port = self.adb(direction, "--no-rebind", local, remote)
-        try:
-            yield int(port) if local == "tcp:0" else None
-        finally:
-            self.adb(direction, "--remove", f"tcp:{port}" if local == "tcp:0" else local)
-
+class Device(AdbDevice):
     def find(self, label):
         def locate():
             raw = subprocess.check_output(["android", "layout", "--flat", "--device=" + self.serial],
@@ -195,7 +182,7 @@ def smoke(device, client, rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--device", required=True, help="Disposable emulator serial, e.g. emulator-5554")
+    parser.add_argument("--device", required=True, action=SingleTarget, help="Disposable emulator serial, e.g. emulator-5554")
     device = Device(parser.parse_args().device)
     with device.tunnel("forward", "tcp:0", "tcp:8787") as port:
         client = Client(port)

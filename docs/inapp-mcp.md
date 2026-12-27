@@ -25,6 +25,21 @@ python3 scripts/check-mcp-device.py --device "$device"
 
 임시 SQLite 서버와 ADB 터널을 만들어 상점 구매와 복원, 자정 분할, 실제 10초 집중, 전송 보류, 503과 재시도를 검증한다. **다시 보내기**는 화면에서 직접 누른다. 정상 종료 시 원래 게스트 기록과 지갑을 복원하고 임시 서버와 터널을 정리한다. 이미 기기 포트 8765를 쓰고 있으면 기존 연결을 덮어쓰지 않는다. 실행 중에는 다른 조작을 피한다.
 
+## 여러 에뮬레이터에서 확인하기
+
+각 기기에서 위의 `android run`을 실행하고 **공부 타이머 MCP**를 화면에 띄워 둔다. 기기 번호는 `adb devices`로 확인한다. 두 앱 모두 기기 내부 포트 8787을 그대로 사용한다.
+
+```sh
+python3 scripts/study_mcp.py --all
+python3 scripts/study_mcp.py --device emulator-5556 study_status
+python3 scripts/study_mcp.py --device emulator-5556 demo
+```
+
+- `--all`은 에뮬레이터별로 `instanceId`와 `status`를 보여 준다. 앱이 닫혔거나 오프라인인 기기에는 `error`를 표시하고 나머지 결과도 출력한다. 대상이 없거나 하나라도 실패하면 종료 코드는 1이다. 변경 작업은 허용하지 않는다.
+- `--device`는 선택한 기기에만 임시 포워딩을 연다. 메뉴에서 **2**를 선택하고 다른 터미널에서 `--all`을 실행하면 해당 게스트의 포인트만 5가 된다. **7**로 복원한 후 **0**으로 닫는다. 앱이 재시작되면 메뉴도 다시 연다.
+- 기기가 여러 대일 때 개별 명령에는 `--device` 또는 기존 호스트 포트인 `--port 18787`을 하나만 지정한다. 기기 한 대에서는 기존 기본 포트 18787을 쓸 수 있다.
+- 상태 확인과 게스트 기록 주입에는 API 서버가 필요 없다. 로그인이나 업로드를 비교하려면 아래 서버를 한 번 실행하고 각 기기에 `adb -s <기기번호> reverse --no-rebind tcp:8765 tcp:8765`를 설정한다. 기존 연결은 `adb -s <기기번호> reverse --list`로 먼저 확인한다. 임시 포워딩은 이 설정에 영향을 주지 않는다.
+
 ## 직접 조작하기
 
 이미 앱과 두 터널, 서버가 실행 중이라면 마지막 메뉴 명령만 필요하다. 처음부터 연결하려면 터미널 하나에서 다음 서버를 실행해 둔다.
@@ -40,7 +55,7 @@ python3 mock-server/server.py --port 8765 --db .local/mcp-demo.sqlite
 device=emulator-5554
 adb -s "$device" reverse --no-rebind tcp:8765 tcp:8765
 adb -s "$device" forward --no-rebind tcp:18787 tcp:8787
-python3 scripts/study_mcp.py demo
+python3 scripts/study_mcp.py --port 18787 demo
 ```
 
 메뉴가 처음 열릴 때 게스트의 기록과 지갑을 `manual`에 저장한다. 같은 프로세스에서는 기존 저장점을 재사용한다. 각 실험을 마치면 **7**을 눌러 원래 상태로 돌아간다.

@@ -11,6 +11,7 @@
 | M05 | Seed focus across local midnight with a pause and a rest. Attempt writes while signed in, busy, active, paused or unsynced. | Clip active intervals at local midnight. Exclude pause and rest from points. Protect active work, account data and pending rows. No raw input for creating history. |
 | M06 | Compare an installed ordinary app with the isolated app on a disposable device. | Record measured duration and reproducibility of reaching the same shop precondition and recovering from a single fault. Report synthetic versus real work, connection overhead and limitations. |
 | M07 | Register once. Read before the UI creates its model, with owner A, after its store is cleared, and with owner B in the same process. | Missing targets return a tool error. Lookup creates nothing. The same tool reads B's data. Background reads and writes cannot touch a stale model. Keep the Activity property private and preserve the tool names and result fields. |
+| M08 | Use two emulators on the same device port. Query both, then change a single guest or mock. Disconnect one endpoint. | Report results by serial. Reject ambiguous selection and broadcast writes. The second device and earlier tunnels stay unchanged. Working peers remain visible on partial failure. |
 
 AC-10 in the [Android acceptance matrix](../../wiki/study-timer.md) covers the package, fixed guest restore and per-process one-shot retry. M02–M06 also require the separate emulator evidence below the automated layer.
 

@@ -16,3 +16,7 @@ Assumption — reaching a costly starting state, reusing it and controlling the 
 ## Register once, read the current screen
 
 [ST-MCP-LIFETIME](06-project/decision-log.md#2026-12-27--st-mcp-lifetime) applies to the test build only. The application composes the tool definitions before it starts one server. Each request uses the resumed Activity's existing StudyModel on the main thread. The lookup must refuse to create a model, retain a detached model or reuse an old timer after a notebook switch. The UI remains the sole creator. The missing-owner case is observable without an Android screen through the same MCP tool result.
+
+## Multiple emulators
+
+ST-MCP-MULTI extends the two-device experiment to routine use. Route status reads by emulator serial. Allow a read-only overview across emulators. Pin interactive actions to one selected app process. Never reuse another emulator's API routing or change the running SQLite service.

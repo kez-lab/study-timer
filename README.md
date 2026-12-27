@@ -79,6 +79,8 @@ python3 scripts/check-mcp-device.py --device "$device"
 
 Run this on the empty guest timer before setting up manual tunnels. The script starts a temporary server, checks a 5 P purchase and restore, then holds a real ten-second guest upload, releases a 503 and verifies the UI retry against SQLite. It removes its tunnels on exit.
 
+With [multiple emulators](docs/inapp-mcp.md#여러-에뮬레이터에서-확인하기), run `python3 scripts/study_mcp.py --all` to compare timer states or `python3 scripts/study_mcp.py --device emulator-5556 demo` for a single guest. The client creates temporary forwards.
+
 For interactive use, [connect the two ports and open the menu](docs/inapp-mcp.md#직접-조작하기). The [HTTP adapter](app/src/mcp/kotlin/io/github/kezlab/studytimer/StudyNetwork.kt) exposes guest upload and dashboard faults with metadata-only logs. [Guest checkpoints](app/src/mcp/kotlin/io/github/kezlab/studytimer/GuestCheckpoints.kt) stay in the app process. [Device measurements and screenshots](wiki/05-qa/inapp-mcp.md) separate setup savings from real elapsed time.
 
 ## Verification

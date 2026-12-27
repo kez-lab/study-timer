@@ -117,6 +117,9 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     digest, expected = contract()
+    routing = unittest.TestLoader().discover("scripts", pattern="test_study_mcp.py")
+    require(routing.countTestCases() > 0 and unittest.TextTestRunner().run(routing).wasSuccessful(),
+            "Study Timer MCP routing tests failed or missing")
     subprocess.run(["./gradlew", ":app:check", ":app:testMcpUnitTest", ":app:lintMcp",
                     ":app:assembleDebug", ":app:assembleRelease", ":app:assembleMcp",
                     ":app:verifyAfsmMmd"], check=True)

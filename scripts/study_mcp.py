@@ -4,6 +4,9 @@ import argparse
 import http.client
 import json
 import sys
+from contextlib import contextmanager
+
+from adb_target import AdbDevice, SingleTarget, devices
 
 
 class McpError(RuntimeError):
@@ -18,10 +21,14 @@ class Client:
             "protocolVersion": "2025-11-25", "capabilities": {},
             "clientInfo": {"name": "study-timer-check", "version": "1"},
         })
-        if hello["serverInfo"]["name"] != "study-timer":
+        info = hello.get("serverInfo")
+        if not isinstance(info, dict) or info.get("name") != "study-timer":
             raise McpError("Forwarded port is not Study Timer")
         self.rpc("notifications/initialized", notification=True)
-        self.instance = self.call("mcp_get_server_info")["instanceId"]
+        server = self.call("mcp_get_server_info")
+        if not isinstance(server, dict) or not server.get("instanceId"):
+            raise McpError("Missing Study Timer instance ID")
+        self.instance = server["instanceId"]
 
     def rpc(self, method, params=None, *, notification=False):
         self.seq += 1
@@ -42,7 +49,8 @@ class Client:
         if response.status != 200:
             raise McpError(f"HTTP {response.status} during {method}")
         result = json.loads(payload)
-        if result.get("id") != self.seq or "result" not in result:
+        if (not isinstance(result, dict) or result.get("id") != self.seq
+                or not isinstance(result.get("result"), dict)):
             raise McpError(f"Invalid JSON-RPC response to {method}")
         return result["result"]
 
@@ -53,7 +61,12 @@ class Client:
         if tool != "mcp_get_server_info":
             args.setdefault("instance_id", self.instance)
         result = self.rpc("tools/call", {"name": tool, "arguments": args})
-        message = result["content"][0]["text"]
+        try:
+            message = result["content"][0]["text"]
+        except (KeyError, TypeError, IndexError) as exc:
+            raise McpError(f"Invalid content from {tool}") from exc
+        if not isinstance(message, str):
+            raise McpError(f"Expected text from {tool}")
         if result.get("isError"):
             raise McpError(message)
         try:
@@ -106,23 +119,73 @@ def demo(client):
             print(error)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=18787)
-    parser.add_argument("tool", nargs="?", default="study_status", help="Tool name, list, or demo (interactive)")
-    parser.add_argument("arguments", nargs="?", default="{}", type=json.loads, help="JSON object")
-    args = parser.parse_args()
-    if not isinstance(args.arguments, dict):
-        parser.error("Expected a JSON object")
-    client = Client(args.port)
+ERRORS = (McpError, OSError, http.client.HTTPException, ValueError)
+
+
+@contextmanager
+def on_device(serial):
+    with AdbDevice(serial).tunnel("forward", "tcp:0", "tcp:8787") as port:
+        yield Client(port)
+
+
+def overview():
+    results = {}
+    for serial, state in sorted(devices().items()):
+        if not serial.startswith("emulator-"):
+            continue
+        if state != "device":
+            results[serial] = {"error": state}
+            continue
+        try:
+            with on_device(serial) as client:
+                status = client.call("study_status")
+            results[serial] = {"instanceId": client.instance, "status": status}
+        except ERRORS as error:
+            results[serial] = {"error": str(error)}
+    print(json.dumps(results, ensure_ascii=False, indent=2))
+    return int(not results or any("error" in row for row in results.values()))
+
+
+def run(client, args):
     if args.tool == "demo":
         return demo(client)
     result = client.tools() if args.tool == "list" else client.call(args.tool, **args.arguments)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--port", type=int, action=SingleTarget,
+                        help="Existing host forward (default 18787 for a single device)")
+    target.add_argument("--device", metavar="SERIAL", action=SingleTarget,
+                        help="Create a temporary forward to one device")
+    target.add_argument("--all", action="store_true", help="Read study_status on every emulator")
+    parser.add_argument("tool", nargs="?", default="study_status", help="Tool name, list, or demo (interactive)")
+    parser.add_argument("arguments", nargs="?", default="{}", type=json.loads, help="JSON object")
+    args = parser.parse_args()
+    if not isinstance(args.arguments, dict):
+        parser.error("Expected a JSON object")
+    if args.all:
+        if args.tool != "study_status" or args.arguments:
+            parser.error("--all accepts only study_status without arguments")
+        return overview()
+    if args.device is not None:
+        if devices().get(args.device) != "device":
+            parser.error("Specify an online device from adb devices")
+        with on_device(args.device) as client:
+            if args.tool == "demo":
+                print(f"기기 {args.device} · {client.instance}")
+            return run(client, args)
+    if args.port is not None and not 1 <= args.port <= 65535:
+        parser.error("Port must be between 1 and 65535")
+    if args.port is None and len(devices()) > 1:
+        parser.error("Multiple devices. Select --device SERIAL, --port PORT or --all for status")
+    return run(Client(18787 if args.port is None else args.port), args)
+
+
 if __name__ == "__main__":
     try:
-        main()
-    except (McpError, OSError, http.client.HTTPException, ValueError) as error:
+        sys.exit(main())
+    except ERRORS as error:
         sys.exit(f"Study Timer MCP failed — {error}")
