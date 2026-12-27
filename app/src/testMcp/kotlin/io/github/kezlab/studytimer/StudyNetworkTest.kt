@@ -3,6 +3,10 @@ package io.github.kezlab.studytimer
 import io.github.kezlab.inappmcp.ApiMockRule
 import io.github.kezlab.inappmcp.InAppMcp
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.put
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
@@ -13,17 +17,27 @@ class StudyNetworkTest {
     private val guestRoute = "/sessions/{id}"
 
     @Test fun oneShotInjectionLeavesRetryRealAndRedactsBothReplies() = runBlocking {
-        val path = "/sessions/never-emit-this-identifier"
+        val row = Session("never-emit-this-identifier", 100_000, 10)
         server.putMockRule(ApiMockRule(guestRoute, 503, method = "PUT", remainingHits = 1))
-        val down = network.intercept("PUT", path) { error("Fault must not reach the server") }
-        assertEquals(503, down.status)
-        val saved = network.intercept("PUT", path) { HttpReply(201, "never-emit-this-reply") }
-        assertEquals(201, saved.status)
+        MockWebServer().use { host ->
+            host.start()
+            val client = SessionApi(guestEndpoint = "http://127.0.0.1:${host.port}", interceptor = network)
+            host.enqueue(MockResponse(code = 201, body = Json.encodeToString(row)))
+            assertFalse(client.upload(row))
+            assertEquals(0, host.requestCount)
+            assertTrue(client.upload(row))
+            assertEquals(1, host.requestCount)
+            assertEquals("/sessions/${row.id}", host.takeRequest().url.encodedPath)
+        }
         val entries = server.recentNetworkLogs()
         assertEquals(2, entries.size)
         assertEquals(503, entries.single { it.mocked }.statusCode)
         assertEquals(201, entries.single { !it.mocked }.statusCode)
         assertTrue(entries.all { it.path == guestRoute && it.url == guestRoute && it.responsePreview.isEmpty() })
+        observe("AC-10") {
+            put("mockedStatus", entries.single { it.mocked }.statusCode)
+            put("retryStatus", entries.single { !it.mocked }.statusCode)
+        }
     }
 
     @Test fun authAndOwnerOperationsAreNeverInterceptedOrRecorded() = runBlocking {

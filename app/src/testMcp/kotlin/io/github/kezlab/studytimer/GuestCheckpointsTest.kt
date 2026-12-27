@@ -8,6 +8,7 @@ import io.github.kezlab.inappmcp.SnapshotBudgetExceededException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
+import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -59,6 +60,10 @@ class GuestCheckpointsTest {
         assertTrue(model.state.value.timer.entries.value.isEmpty())
         assertEquals(SyncPhase.Idle, model.state.value.timer.sync.value.phase)
         assertTrue(api.uploads.isEmpty())
+        observe("AC-10") {
+            put("fixtureUploads", api.uploads.size)
+            put("restoredPoints", model.state.value.summary(0).getValue("points") as Long)
+        }
     }
 
     @Test fun midnightFixtureSplitsOneFocusWithoutCountingPauseOrRest() {

@@ -8,7 +8,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from check_mcp import artifacts, variant_tests
+from check_mcp import REQUIRED_TESTS, artifacts
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = {
@@ -29,6 +29,7 @@ MATRIX = {
               "test_different_simultaneous_purchases_cannot_overdraw", "companionFollowsTheActualTimerPhase"],
     "AC-09": ["retrySameSessionAndContinueWithNextOne", "test_lost_response_after_commit",
               "offlineCompletionSurvivesRecreationUntilExplicitRetry"],
+    "AC-10": sorted(REQUIRED_TESTS),
 }
 
 
@@ -42,14 +43,17 @@ def contract():
     block = re.search(r"```mobile-sdd\n(.+?)\n```", wiki, re.DOTALL)
     require(block, "Missing mobile-sdd block")
     spec = json.loads(block[1])
-    evidence = Path("raw/brief.md").read_text().splitlines()
+    sources = {"brief": "raw/brief.md", "experiment": "raw/inapp-mcp.md"}
+    require(set(spec["requiredSources"]) == sources.keys(), "Missing expected source role")
     claims = {c["id"]: c for c in spec["claims"]}
     rules = {r["id"]: r for r in spec["rules"]}
     for claim in claims.values():
         require(claim["status"] == "supported" and claim["citations"], claim["id"])
         for cite in claim["citations"]:
             start, end = cite["lines"]
-            require(cite["path"] == "raw/brief.md" and 1 <= start <= end <= len(evidence)
+            require(cite["path"] == sources.get(cite["role"]), "Invalid source path")
+            evidence = Path(cite["path"]).read_text().splitlines()
+            require(1 <= start <= end <= len(evidence)
                     and "\n".join(evidence[start - 1:end]) == cite["quote"], f"Source changed for {claim['id']}")
     checked = {step["check"] for scenario in spec["scenarios"] for step in scenario["steps"] if "check" in step}
     require(checked == set(MATRIX) == {c["id"] for c in spec["acceptance"]}, "Update the acceptance matrix")
@@ -91,6 +95,22 @@ class Results(unittest.TextTestResult):
             self.observations.append(test.observation)
 
 
+def jvm_tests(variant, observations):
+    android = set()
+    for file in Path(f"app/build/test-results/test{variant}UnitTest").glob("TEST-*.xml"):
+        suite = ET.parse(file)
+        for test in suite.iter("testcase"):
+            require(not any(test.find(s) is not None for s in ("failure", "error", "skipped")), test.get("name"))
+            android.add(test.get("name"))
+        for log in suite.iter("system-out"):
+            for line in (log.text or "").splitlines():
+                if line.startswith("STUDY_RESULT "):
+                    _, case, metrics = line.split(" ", 2)
+                    if (case == "AC-10") == (variant == "Mcp"):
+                        observations.append((case, json.loads(metrics)))
+    return android
+
+
 def main():
     os.chdir(ROOT)
     output = Path("build/reports/study-timer.json")
@@ -103,24 +123,17 @@ def main():
     suite = unittest.defaultTestLoader.discover("mock-server")
     result = unittest.TextTestRunner(resultclass=Results).run(suite)
     require(result.wasSuccessful() and not result.skipped, "Server tests failed or skipped")
-    android = set()
     observations = list(result.observations)
-    for file in Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"):
-        suite = ET.parse(file)
-        for test in suite.iter("testcase"):
-            require(not any(test.find(s) is not None for s in ("failure", "error", "skipped")), test.get("name"))
-            android.add(test.get("name"))
-        for log in suite.iter("system-out"):
-            for line in (log.text or "").splitlines():
-                if line.startswith("STUDY_RESULT "):
-                    _, case, metrics = line.split(" ", 2)
-                    observations.append((case, json.loads(metrics)))
+    android = jvm_tests("Debug", observations)
+    isolated = jvm_tests("Mcp", observations)
+    require(android <= isolated, "MCP variant must pass the shared tests")
     for case, methods in MATRIX.items():
-        missing = set(methods) - (android | result.passed)
+        missing = set(methods) - (isolated if case == "AC-10" else android | result.passed)
         require(not missing, f"{case} missing passed tests {missing}")
     packages = artifacts()
-    mcp = variant_tests(android)
+    mcp = {"androidJvm": len(isolated), "additionalTests": sorted(isolated - android)}
     observations.append(("AC-09", {"inAppMcp": any(packages[v]["inAppMcp"] for v in ("debug", "release"))}))
+    observations.append(("AC-10", {k: packages["mcp"][k] for k in ("applicationId", "debuggable", "inAppMcp")}))
     actual = compare(expected, observations)
     report = {"contractSha256": digest, "androidJvm": len(android), "server": result.testsRun,
               "packages": packages, "mcp": mcp,

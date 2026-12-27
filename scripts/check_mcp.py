@@ -3,7 +3,6 @@ import os
 import re
 import shutil
 import subprocess
-import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -66,16 +65,3 @@ def artifacts():
         result[name] = {"applicationId": app_id, "debuggable": debuggable, "modules": modules,
                         "dexFiles": len(dex), "inAppMcp": bool(found)}
     return result
-
-
-def variant_tests(ordinary):
-    passed = set()
-    for file in Path("app/build/test-results/testMcpUnitTest").glob("TEST-*.xml"):
-        for test in ET.parse(file).iter("testcase"):
-            if any(test.find(s) is not None for s in ("failure", "error", "skipped")):
-                raise SystemExit(f"MCP test did not pass: {test.get('name')}")
-            passed.add(test.get("name"))
-    missing = (REQUIRED_TESTS | ordinary) - passed
-    if missing:
-        raise SystemExit(f"Missing MCP variant checks: {missing}")
-    return {"androidJvm": len(passed), "additionalTests": sorted(passed - ordinary)}
