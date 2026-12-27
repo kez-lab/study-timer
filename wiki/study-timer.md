@@ -1,6 +1,6 @@
 # Study Timer
 
-Source ST-20261227. Each claim refers to one line of the [brief](../raw/brief.md). The rules below are engineering choices for this iteration. The Android acceptance cases are a working proposal. They carry no human signature or iOS verdict.
+Source ST-20261227. Each claim refers to one line of the [brief](../raw/brief.md). The 0.2 integration deferral ended with [ST-MCP-20261227](inapp-mcp.md). AC-09 now evaluates the ordinary debug and release APKs. The separate test package has its own contract. The Android acceptance cases are a working proposal. They carry no human signature or iOS verdict.
 
 ```mobile-sdd
 {
@@ -30,7 +30,7 @@ Source ST-20261227. Each claim refers to one line of the [brief](../raw/brief.md
     {"id":"R-6","text":"Order the viewer and accepted friends by today's or this week's completed focus in the viewer's time zone.","claims":["W-6"],"exceptions":[]},
     {"id":"R-7","text":"Reflect running focus, running rest and idle transitions. Expire stale presence.","claims":["W-7"],"exceptions":[]},
     {"id":"R-8","text":"Spend one point per unit of price from completed focus minutes. A companion reads or rests with the timer.","claims":["W-8"],"exceptions":[]},
-    {"id":"R-9","text":"Keep the current change independent of InApp MCP. Preserve offline focus, retry and exactly-once recording.","claims":["W-9"],"exceptions":[]}
+    {"id":"R-9","text":"Keep ordinary debug and release APKs free of InApp MCP. Preserve offline focus, retry and exactly-once recording.","claims":["W-9"],"exceptions":[]}
   ],
   "acceptance": [
     {"id":"AC-01","rule":"R-1","equals":{"applicationId":"io.github.kezlab.studytimer","guestPreserved":true},"evidence":["state"]},

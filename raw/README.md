@@ -8,3 +8,5 @@ Only sanitized QA observations belong in this repository. Keep device captures, 
 ## Verification
 
 - [2026-12-27 Study Timer](verification/2026-12-27-study-timer/README.md), ST-20261227. Sanitized build and emulator observations.
+
+- [InApp MCP follow-up](inapp-mcp.md), ST-MCP-20261227, lines 1–2. Public paraphrase of the follow-up request and continuing development method.

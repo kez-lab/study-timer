@@ -17,3 +17,9 @@
 - Source — [Implementation log](06-project/implementation-log.md), [sanitized observations](../raw/verification/2026-12-27-study-timer/README.md).
 - Action — Preserved the existing Android install, shipped the four app sections in the working tree and verified interval accounting, device isolation, consent and points with two local clients.
 - Updated — [Current state](00-context/current-state.md), [acceptance matrix](../specs/study-timer/tasks.md), [QA](05-qa/verification-report-2026-12-27.md), [behavior](../docs/behavior.md) and [API](../mock-server/README.md).
+
+## [2026-12-27] decision and planning | InApp MCP
+
+- Source — [ST-MCP-20261227](../raw/inapp-mcp.md) after the 0.2 release.
+- Action — Define the isolated experiment and compare reproducible workflows before changing app code.
+- Updated — [Decision](inapp-mcp.md), [spec](../specs/inapp-mcp/spec.md) and [plan](../specs/inapp-mcp/tasks.md).
