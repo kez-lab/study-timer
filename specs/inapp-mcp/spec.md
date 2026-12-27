@@ -10,6 +10,7 @@
 | M04 | Snapshot an empty guest, seed 300 s of completed focus, buy the 5 P companion via UI and restore. | Derive 5 P through existing accounting. Charge once. Restore the original notebook and wallet live in the same process. No service writes. Clear unused mocks on restore. |
 | M05 | Seed focus across local midnight with a pause and a rest. Attempt writes while signed in, busy, active, paused or unsynced. | Clip active intervals at local midnight. Exclude pause and rest from points. Protect active work, account data and pending rows. No raw input for creating history. |
 | M06 | Compare an installed ordinary app with the isolated app on a disposable device. | Record measured duration and reproducibility of reaching the same shop precondition and recovering from a single fault. Report synthetic versus real work, connection overhead and limitations. |
+| M07 | Register once. Read before the UI creates its model, with owner A, after its store is cleared, and with owner B in the same process. | Missing targets return a tool error. Lookup creates nothing. The same tool reads B's data. Background reads and writes cannot touch a stale model. Keep the Activity property private and preserve the tool names and result fields. |
 
 AC-10 in the [Android acceptance matrix](../../wiki/study-timer.md) covers the package, fixed guest restore and per-process one-shot retry. M02–M06 also require the separate emulator evidence below the automated layer.
 

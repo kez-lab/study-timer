@@ -12,3 +12,7 @@ Source ST-MCP-20261227, [public summary](../raw/inapp-mcp.md), lines 1–2. The 
 ## Evaluation
 
 Assumption — reaching a costly starting state, reusing it and controlling the precise point of failure are the likely gains. Measure elapsed setup separately from genuine timers and build time. Include the work required to connect, the limits of synthetic data and a case where the old workflow remains appropriate. Record observed results before recommending adoption.
+
+## Register once, read the current screen
+
+[ST-MCP-LIFETIME](06-project/decision-log.md#2026-12-27--st-mcp-lifetime) applies to the test build only. The application composes the tool definitions before it starts one server. Each request uses the resumed Activity's existing StudyModel on the main thread. The lookup must refuse to create a model, retain a detached model or reuse an old timer after a notebook switch. The UI remains the sole creator. The missing-owner case is observable without an Android screen through the same MCP tool result.

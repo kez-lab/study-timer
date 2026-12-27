@@ -29,3 +29,7 @@
 - Source — [ST-MCP-20261227](inapp-mcp.md) and [device samples](../raw/verification/2026-12-27-inapp-mcp/README.md).
 - Action — Added the dedicated app and compared both workflows. Verified isolated faults on two clients, guest restoration and HTTP retry. The proposed contract remains unsigned.
 - Updated — [Current state](00-context/current-state.md), [implementation log](06-project/implementation-log.md), [checks](../specs/inapp-mcp/tasks.md), [QA results](05-qa/inapp-mcp.md) and [walkthrough](../docs/inapp-mcp.md).
+
+## [2026-12-27] decision | Tool lifetime
+
+- [ST-MCP-LIFETIME](inapp-mcp.md#register-once-read-the-current-screen) scopes the registration and lookup change to the MCP build. [M07](../specs/inapp-mcp/spec.md) adds a lifecycle check to the existing experiment.
