@@ -23,3 +23,9 @@
 - Source — [ST-MCP-20261227](../raw/inapp-mcp.md) after the 0.2 release.
 - Action — Define the isolated experiment and compare reproducible workflows before changing app code.
 - Updated — [Decision](inapp-mcp.md), [spec](../specs/inapp-mcp/spec.md) and [plan](../specs/inapp-mcp/tasks.md).
+
+## [2026-12-27] implementation and verification | InApp MCP
+
+- Source — [ST-MCP-20261227](inapp-mcp.md) and [device samples](../raw/verification/2026-12-27-inapp-mcp/README.md).
+- Action — Added the dedicated app and compared both workflows. Verified isolated faults on two clients, guest restoration and HTTP retry. The proposed contract remains unsigned.
+- Updated — [Current state](00-context/current-state.md), [implementation log](06-project/implementation-log.md), [checks](../specs/inapp-mcp/tasks.md), [QA results](05-qa/inapp-mcp.md) and [walkthrough](../docs/inapp-mcp.md).

@@ -66,12 +66,27 @@ Study Timer shows how Kotlin libraries work in a Compose app. [Afsm](https://git
 
 The [setup script](scripts/prepare-afsm.sh) builds [Afsm at `a5dd8f6`](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d) and its graph plugin into `.local/m2`. Use `./scripts/prepare-afsm.sh ../Afsm` to start from a local checkout.
 
+## Try InApp MCP
+
+The optional [InApp MCP](https://github.com/kez-lab/inapp-mcp) 0.3.0 example uses its own debuggable package, `io.github.kezlab.studytimer.mcp`. Ordinary debug and release builds contain no MCP runtime. Use a disposable emulator, Android CLI, ADB and Python 3 after the build setup above.
+
+```sh
+./gradlew :app:assembleMcp
+device=emulator-5554
+android run --device="$device" --apks=app/build/outputs/apk/mcp/app-mcp.apk --activity=io.github.kezlab.studytimer.MainActivity
+python3 scripts/check-mcp-device.py --device "$device"
+```
+
+Run this on the empty guest timer before setting up manual tunnels. The script starts a temporary server, checks a 5 P purchase and restore, then holds a real ten-second guest upload, releases a 503 and verifies the UI retry against SQLite. It removes its tunnels on exit.
+
+For interactive use, [connect the two ports and open the menu](docs/inapp-mcp.md#직접-조작하기). The [HTTP adapter](app/src/mcp/kotlin/io/github/kezlab/studytimer/StudyNetwork.kt) exposes guest upload and dashboard faults with metadata-only logs. [Guest checkpoints](app/src/mcp/kotlin/io/github/kezlab/studytimer/GuestCheckpoints.kt) stay in the app process. [Device measurements and screenshots](wiki/05-qa/inapp-mcp.md) separate setup savings from real elapsed time.
+
 ## Verification
 
 ```sh
 python3 scripts/check-study-timer.py
 ```
 
-The checker runs the Android checks, debug build, graph verification and server tests. It compares measured values with the [sourced scenarios](wiki/study-timer.md) and writes `build/reports/study-timer.json`. After changing a transition, run `./gradlew :app:updateAfsmMmd` and review the diff.
+The checker runs Android and server tests, verifies the graphs, and checks variant isolation in runtime dependencies and all three APKs. It compares measured values with the [sourced scenarios](wiki/study-timer.md) and writes `build/reports/study-timer.json`. After changing a transition, run `./gradlew :app:updateAfsmMmd` and review the diff.
 
 [Acceptance criteria](specs/study-timer/spec.md) · [Behavior](docs/behavior.md) · [Device walkthrough](docs/verification.md) · [Companion design](wiki/01-product/companion.md)

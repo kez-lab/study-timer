@@ -1,0 +1,137 @@
+{
+  "id": "ST-MCP-20261227",
+  "day": "2026-12-27",
+  "android": {
+    "api": 36,
+    "abi": "arm64-v8a",
+    "devices": 2,
+    "viewportPx": [
+      780,
+      1688
+    ],
+    "densityDpi": 320
+  },
+  "ordinaryRevision": "1e448ef",
+  "testedSourceRevision": "4e8b013",
+  "timingUnit": "seconds",
+  "shop": {
+    "ordinary": {
+      "started": 7.841,
+      "real_5_minutes_ui": 310.435,
+      "shop_visible": 312.212
+    },
+    "mcp": [
+      {
+        "connected": 0.021,
+        "snapshotted": 0.037,
+        "seeded": 0.043,
+        "seeded_5_minutes_ui": 0.76,
+        "shop_visible": 2.56,
+        "restore_s": 0.004
+      },
+      {
+        "connected": 0.008,
+        "snapshotted": 0.016,
+        "seeded": 0.019,
+        "seeded_5_minutes_ui": 0.769,
+        "shop_visible": 3.004,
+        "restore_s": 0.005
+      }
+    ]
+  },
+  "tenSecond503": {
+    "mcp": [
+      {
+        "arm": 0.005,
+        "action_to_retry": 16.299,
+        "total": 16.303,
+        "to_offline": 11.907
+      },
+      {
+        "arm": 0.011,
+        "action_to_retry": 16.661,
+        "total": 16.672,
+        "to_offline": 12.913
+      },
+      {
+        "arm": 0.008,
+        "action_to_retry": 16.452,
+        "total": 16.46,
+        "to_offline": 12.076
+      }
+    ],
+    "ordinary": [
+      {
+        "arm": 0.087,
+        "action_to_retry": 16.116,
+        "total": 16.203,
+        "to_offline": 11.995
+      },
+      {
+        "arm": 0.097,
+        "action_to_retry": 16.764,
+        "total": 16.862,
+        "to_offline": 11.958
+      },
+      {
+        "arm": 0.061,
+        "action_to_retry": 16.272,
+        "total": 16.333,
+        "to_offline": 12.059
+      }
+    ]
+  },
+  "tenSecond503Server": {
+    "rows": 6,
+    "totalSeconds": 60
+  },
+  "twoDeviceFinal": {
+    "firstUploader": [
+      201
+    ],
+    "target": [
+      503,
+      201
+    ],
+    "addedRows": 2,
+    "addedSeconds": 20
+  },
+  "acceptance": {
+    "mockedStatus": 503,
+    "retryStatus": 201,
+    "fixtureUploads": 0,
+    "restoredPoints": 0,
+    "applicationId": "io.github.kezlab.studytimer.mcp",
+    "debuggable": true,
+    "inAppMcp": true
+  },
+  "artifacts": {
+    "debug": {
+      "applicationId": "io.github.kezlab.studytimer",
+      "debuggable": true,
+      "modules": [],
+      "dexFiles": 6,
+      "inAppMcp": false,
+      "cleanApkBytes": 12169212
+    },
+    "release": {
+      "applicationId": "io.github.kezlab.studytimer",
+      "debuggable": false,
+      "modules": [],
+      "dexFiles": 2,
+      "inAppMcp": false,
+      "cleanApkBytes": 8686653
+    },
+    "mcp": {
+      "applicationId": "io.github.kezlab.studytimer.mcp",
+      "debuggable": true,
+      "modules": [
+        "inapp-mcp-core"
+      ],
+      "dexFiles": 6,
+      "inAppMcp": true,
+      "cleanApkBytes": 12251168
+    }
+  },
+  "checkReportSha256": "8e2eec5f8e23ebe80c83ca1025f6ea0c2b5c4a14cf6a906fb7ecbca9f8d12bc6"
+}

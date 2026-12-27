@@ -2,6 +2,8 @@
 
 2026년 12월 27일, Android 16(API 36, arm64) 에뮬레이터 두 대와 로컬 SQLite 서버에서 확인했다. [0.1.0 당시 기록](verification-0.1.md)은 분리했다. 사진은 합성 계정과 폐기용 친구 코드를 사용한 Android 화면이다. [달력 예시](screenshots/v0.2/calendar.png)에만 여러 날짜를 확인하기 위한 별도 기록을 넣었다.
 
+일반 앱의 0.2.0 검증 시점은 아래와 같다. 후속 [InApp MCP 검증](../wiki/05-qa/inapp-mcp.md)에서 별도 앱과 인수 조건 AC-10이 추가됐다.
+
 ## 재현 방법
 
 [빌드 준비](../README.ko.md#바로-시작하기) 후 저장소 루트에서 실행한다.
@@ -10,7 +12,7 @@
 python3 scripts/check-study-timer.py
 ```
 
-이 명령은 앱 검사, 디버그 APK 빌드, Afsm 그래프 검증 및 서버 테스트를 실행한다. [명세](../specs/study-timer/spec.md)의 9개 조건에 대해 [시나리오](../wiki/study-timer.md)의 기대값과 실제 값을 비교한다. `build/reports/study-timer.json`에는 테스트 이름과 관찰한 값이 담긴다. 기기 조작과 사람의 검토는 이 명령의 판정에서 분리했다.
+0.2.0 당시 이 명령은 앱 검사, 디버그 APK 빌드, Afsm 그래프 검증 및 서버 테스트를 실행했다. [명세](../specs/study-timer/spec.md)의 9개 조건에 대해 [시나리오](../wiki/study-timer.md)의 기대값과 실제 값을 비교한다. `build/reports/study-timer.json`에는 테스트 이름과 관찰한 값이 담긴다. 기기 조작과 사람의 검토는 이 명령의 판정에서 분리했다.
 
 | 항목 | 결과 |
 | --- | --- |

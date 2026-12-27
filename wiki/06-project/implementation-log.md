@@ -12,3 +12,12 @@
 | `b695d46` → `1956144` | Specified and added an optional HTTPS account origin while retaining guest loopback. |
 | `19cb55f` → `7b1d5d9` | Reproduced and fixed idle devices obscuring an active timer and immediate resume erasing a prior pause. Used numeric dummy login inputs. |
 | `ce8d134` | Matched measured values to the [nine acceptance objects](../study-timer.md). [Results](../05-qa/verification-report-2026-12-27.md) include separate device checks. |
+
+## InApp MCP experiment · 2026-12-27
+
+| Commit | Change |
+| --- | --- |
+| `eb586f8` | Set the contract, comparison and exclusions before changing the app. |
+| `c16179f` | Added a separate test package, guarded guest snapshots and error interception. Checked ordinary APK isolation. |
+| `fc64de7` | Added the JSON-RPC client, interactive menu and disposable device smoke test. |
+| `4e8b013` | Connected AC-10 to measured JVM and artifact results. [Device observations](../05-qa/inapp-mcp.md) remain separate. |
