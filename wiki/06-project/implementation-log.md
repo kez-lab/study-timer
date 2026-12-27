@@ -1,0 +1,14 @@
+# Implementation log
+
+## 2026-12-27 · Study Timer 0.2
+
+| Revision | Outcome |
+| --- | --- |
+| `0f9beb2` | Recorded the source, rules, scenarios and initial acceptance plan before implementation. |
+| `3575479` | Added local accounts, private ledgers, bilateral requests, status, comparisons and transactional purchases. |
+| `f2488f4` | Recorded pause-aware focus intervals and local breaks. Split days and retained pending guest history. |
+| `abff774` | Bound service calls and state machines to the initiating account. Protected saved credentials. |
+| `cd509b9` | Added the calendar, timeline, account, friends and shop to the Android app. Drew four companions and adjusted large-text layouts after review. |
+| `b695d46` → `1956144` | Specified and added an optional HTTPS account origin while retaining guest loopback. |
+| `19cb55f` → `7b1d5d9` | Reproduced and fixed idle devices obscuring an active timer and immediate resume erasing a prior pause. Used numeric dummy login inputs. |
+| `ce8d134` | Matched measured values to the [nine acceptance objects](../study-timer.md). [Results](../05-qa/verification-report-2026-12-27.md) include separate device checks. |
