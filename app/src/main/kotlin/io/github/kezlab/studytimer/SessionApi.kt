@@ -24,15 +24,38 @@ interface StudyService {
     suspend fun shop(auth: Access, buddy: Buddy, buy: Boolean): Wallet
 }
 
+internal data class HttpReply(val status: Int, val body: String)
+
+internal fun interface HttpInterceptor {
+    suspend fun intercept(method: String, path: String, proceed: () -> HttpReply): HttpReply
+}
+
 // Each authenticated call receives the immutable session that originated it.
-class SessionApi(
+internal class SessionApi(
     private val endpoint: String = LOOPBACK,
     private val guestEndpoint: String = LOOPBACK,
+    private val interceptor: HttpInterceptor? = null,
 ) : StudyService {
     private suspend inline fun <reified T> request(
         path: String, auth: Access? = null, body: JsonObject? = null,
         method: String = if (body == null) "GET" else "POST",
     ): T = withContext(Dispatchers.IO) {
+        val send = { exchange(method, path, auth, body) }
+        val reply = interceptor?.intercept(method, path, send) ?: send()
+        if (reply.status !in 200..201) {
+            val reason = runCatching {
+                Json.parseToJsonElement(reply.body).jsonObject["error"]?.jsonPrimitive?.content
+            }.getOrNull()
+            throw ServiceProblem(reply.status, reason ?: "unavailable")
+        }
+        try {
+            Json.decodeFromString<T>(reply.body)
+        } catch (_: SerializationException) {
+            throw ServiceProblem(0, "invalid_response")
+        }
+    }
+
+    private fun exchange(method: String, path: String, auth: Access?, body: JsonObject?): HttpReply {
         val origin = if (path.startsWith("/v1/")) endpoint else guestEndpoint
         val connection = URL("$origin$path").openConnection() as HttpURLConnection
         try {
@@ -49,16 +72,8 @@ class SessionApi(
                 connection.outputStream.use { it.write(bytes) }
             }
             val status = connection.responseCode
-            if (status !in 200..201) {
-                val response = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                val reason = response?.let {
-                    runCatching { Json.parseToJsonElement(it).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull()
-                }
-                throw ServiceProblem(status, reason ?: "unavailable")
-            }
-            connection.inputStream.bufferedReader().use { Json.decodeFromString<T>(it.readText()) }
-        } catch (_: SerializationException) {
-            throw ServiceProblem(0, "invalid_response")
+            val stream = if (status in 200..201) connection.inputStream else connection.errorStream
+            return HttpReply(status, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
         } finally {
             connection.disconnect()
         }

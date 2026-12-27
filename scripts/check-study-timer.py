@@ -8,6 +8,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from check_mcp import artifacts, variant_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = {
     "AC-01": ["upgradeKeepsGuestAndPendingRecords"],
@@ -95,7 +97,9 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     digest, expected = contract()
-    subprocess.run(["./gradlew", ":app:check", ":app:assembleDebug", ":app:verifyAfsmMmd"], check=True)
+    subprocess.run(["./gradlew", ":app:check", ":app:testMcpUnitTest", ":app:lintMcp",
+                    ":app:assembleDebug", ":app:assembleRelease", ":app:assembleMcp",
+                    ":app:verifyAfsmMmd"], check=True)
     suite = unittest.defaultTestLoader.discover("mock-server")
     result = unittest.TextTestRunner(resultclass=Results).run(suite)
     require(result.wasSuccessful() and not result.skipped, "Server tests failed or skipped")
@@ -114,13 +118,16 @@ def main():
     for case, methods in MATRIX.items():
         missing = set(methods) - (android | result.passed)
         require(not missing, f"{case} missing passed tests {missing}")
-    app = Path("app/build.gradle.kts").read_text()
-    observations.append(("AC-09", {"inAppMcp": bool(re.search(r"inapp[-_.]?mcp", app, re.I))}))
+    packages = artifacts()
+    mcp = variant_tests(android)
+    observations.append(("AC-09", {"inAppMcp": any(packages[v]["inAppMcp"] for v in ("debug", "release"))}))
     actual = compare(expected, observations)
     report = {"contractSha256": digest, "androidJvm": len(android), "server": result.testsRun,
+              "packages": packages, "mcp": mcp,
               "observed": actual, "checks": MATRIX, "deviceJourneys": "separate", "humanReview": "separate"}
     output.write_text(json.dumps(report, indent=2) + "\n")
     print(f"{len(MATRIX)} criteria matched observed results. JVM {len(android)}, server {result.testsRun}.")
+    print(f"MCP variant JVM {mcp['androidJvm']} including shared tests. APK isolation verified.")
     print(f"Android UI evidence is separate. Written {output}.")
 
 

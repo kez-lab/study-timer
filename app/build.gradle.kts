@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import java.net.URI
 
 plugins {
@@ -31,6 +32,17 @@ android {
         buildConfigField("String", "STUDY_API_ORIGIN", "\"$serviceOrigin\"")
     }
 
+    buildTypes {
+        create("mcp") {
+            initWith(getByName("debug"))
+            matchingFallbacks += "debug"
+            applicationIdSuffix = ".mcp"
+            versionNameSuffix = "-mcp"
+            // Test sessions must never use a configured account service.
+            buildConfigField("String", "STUDY_API_ORIGIN", "\"\"")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -38,6 +50,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("mcp")) {
+        it.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = true
     }
 }
 
@@ -61,6 +79,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    "mcpImplementation"("io.github.kez-lab:inapp-mcp-core:0.3.0")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
