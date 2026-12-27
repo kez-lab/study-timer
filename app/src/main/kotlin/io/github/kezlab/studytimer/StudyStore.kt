@@ -14,6 +14,7 @@ data class Notebook(
     val plan: Plan = Plan(),
     val phase: TimerPhase = TimerPhase.Ready,
     val entries: List<Entry> = emptyList(),
+    val rests: List<Session> = emptyList(),
 )
 
 interface Store {
@@ -21,12 +22,15 @@ interface Store {
     fun save(notebook: Notebook)
 }
 
+fun notebookKey(owner: String?) = owner?.let { "notebook.$it" } ?: "notebook"
+
 // This sample writes a compact snapshot on transitions, never on timer ticks.
-class StudyStore(private val prefs: SharedPreferences) : Store {
+class StudyStore(private val prefs: SharedPreferences, owner: String? = null) : Store {
+    private val key = notebookKey(owner)
     override fun load(): Notebook =
-        prefs.getString("notebook", null)?.let { Json.decodeFromString<Notebook>(it) } ?: Notebook()
+        prefs.getString(key, null)?.let { Json.decodeFromString<Notebook>(it) } ?: Notebook()
 
     override fun save(notebook: Notebook) {
-        prefs.edit { putString("notebook", Json.encodeToString(notebook)) }
+        prefs.edit { putString(key, Json.encodeToString(notebook)) }
     }
 }

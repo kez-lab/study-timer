@@ -21,13 +21,14 @@ class TimerMachineTest {
 
     @Test fun pauseAndResumePreserveExactTimeAndRejectThePreviousRun() {
         val paused = timerMachine.transition(running, TimerEvent.Stop("a", 60_500))
-            .assertPhase(TimerPhase.Paused(1_440_500)).assertNoCommands().state
+            .assertPhase(TimerPhase.Paused(1_440_500, listOf(Span(20_000, 79_500)))).assertNoCommands().state
         timerMachine.transition(paused, expire).assertIgnored()
         val resumed = timerMachine.transition(paused, TimerEvent.Start("b", Moment(101_000, 120_000)))
-            .assertPhase(TimerPhase.Running(Run("b", 1_541_500, 1_560_500))).state
+            .assertPhase(TimerPhase.Running(Run("b", 1_541_500, 1_560_500, listOf(Span(20_000, 79_500))))).state
         timerMachine.transition(resumed, expire).assertIgnored().assertNoCommands()
         timerMachine.transition(resumed, TimerEvent.Stop("b", 1_600_000))
-            .assertCommands(TimerCommand.Record(Session("b", 1_560_500, 1_500)))
+            .assertCommands(TimerCommand.Record(Session("b", 1_560_500, 1_500,
+                listOf(Span(20_000, 79_500), Span(120_000, 1_560_500)))))
     }
 
     @Test fun resetDoesNotAwardTime() {
@@ -45,7 +46,8 @@ class TimerMachineTest {
         val rest = timerMachine.transition(finished, TimerEvent.Start("c", Moment(0, 1_000)))
             .assertPhase(TimerPhase.Running(Run("c", 300_000, 301_000))).state
         val done = timerMachine.transition(rest, TimerEvent.Stop("c", 300_010))
-            .assertPhase(TimerPhase.Finished).assertNoCommands().state
+            .assertPhase(TimerPhase.Finished)
+            .assertCommands(TimerCommand.RecordRest(Session("c", 301_000, 300))).state
         timerMachine.transition(done, start).assertState(running)
     }
 }

@@ -18,17 +18,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 
 @Composable
 fun TimerScreen(
-    state: TimerState, remainingMs: Long, today: LocalDate, entries: List<Entry>, sync: SyncState,
+    state: TimerState, remainingMs: Long, day: StudyDay, sync: SyncState, buddy: Buddy?,
+    onProfile: () -> Unit, onHistory: () -> Unit,
     sound: Boolean, onSound: () -> Unit, onConfigure: (Plan) -> Unit, onStart: () -> Unit,
-    onPause: () -> Unit, onReset: () -> Unit, onRetry: () -> Unit,
+    onPause: () -> Unit, onReset: () -> Unit,
 ) {
     var edit by rememberSaveable { mutableStateOf(false) }
     var reset by rememberSaveable { mutableStateOf(false) }
-    var history by rememberSaveable { mutableStateOf(false) }
     val ready = state.phase == TimerPhase.Ready
     val finished = state.phase == TimerPhase.Finished
     val running = state.phase is TimerPhase.Running
@@ -42,6 +41,7 @@ fun TimerScreen(
                 Icon(painterResource(if (sound) R.drawable.ic_sound else R.drawable.ic_muted),
                     if (sound) "종료음 끄기" else "종료음 켜기", tint = colors.onSurfaceVariant)
             }
+            ProfileButton(onProfile)
         }
     }
     val modes: @Composable () -> Unit = {
@@ -86,11 +86,11 @@ fun TimerScreen(
         }
     }
     val summary: @Composable (Boolean) -> Unit = { compact ->
-        TodayBar(today, entries, sync, compact) { history = true }
+        TodayBar(day, sync, compact, onHistory)
     }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
+        Modifier.fillMaxSize().background(colors.background),
         contentAlignment = Alignment.Center,
     ) {
         val scroll = rememberScrollState()
@@ -104,7 +104,7 @@ fun TimerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    TimerDial(state, remainingMs, dial)
+                    TimerDial(state, remainingMs, dial, buddy)
                 }
                 Column(
                     Modifier.weight(1f).verticalScroll(scroll).heightIn(min = height).padding(vertical = 4.dp),
@@ -119,11 +119,11 @@ fun TimerScreen(
                 }
             }
         } else {
-            val compact = maxWidth < 360.dp || maxHeight < 700.dp
+            val compact = maxWidth < 360.dp || maxHeight < 680.dp
             val width = minOf(maxWidth, 480.dp)
             val height = minOf(maxHeight, 920.dp)
             val padding = if (compact) 16.dp else 26.dp
-            val dial = minOf(width - padding * 2, height * .4f, 338.dp).coerceAtLeast(180.dp)
+            val dial = minOf(width - padding * 2, height * .405f, height - 320.dp, 338.dp).coerceAtLeast(166.dp)
             Column(
                 Modifier.width(width).height(height).verticalScroll(scroll)
                     .heightIn(min = height).padding(horizontal = padding, vertical = if (compact) 4.dp else 12.dp),
@@ -132,8 +132,8 @@ fun TimerScreen(
             ) {
                 header()
                 modes()
-                Box(Modifier.padding(vertical = if (compact) 7.dp else 12.dp)) {
-                    TimerDial(state, remainingMs, dial)
+                Box(Modifier.padding(vertical = if (compact) 4.dp else 8.dp)) {
+                    TimerDial(state, remainingMs, dial, buddy)
                 }
                 actions(compact)
                 summary(compact)
@@ -145,7 +145,6 @@ fun TimerScreen(
         edit = false
         onConfigure(it)
     }
-    if (history) HistorySheet(entries, sync, onRetry) { history = false }
     LaunchedEffect(active) { if (!active) reset = false }
     if (reset && active) {
         AlertDialog(

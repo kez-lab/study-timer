@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -20,61 +21,85 @@ import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("study", MODE_PRIVATE) }
-    private val model by viewModels<TimerViewModel> {
-        viewModelFactory {
-            initializer { TimerViewModel(StudyStore(prefs), SessionApi()::upload) }
-        }
+    private val app by viewModels<StudyModel> {
+        val origin = BuildConfig.STUDY_API_ORIGIN.ifEmpty { LOOPBACK }
+        viewModelFactory { initializer { StudyModel(DeviceStore(prefs, origin), SessionApi(origin)) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val timer by model.timer.collectAsStateWithLifecycle()
-            val sync by model.sync.collectAsStateWithLifecycle()
-            val entries by model.entries.collectAsStateWithLifecycle()
+            val study by app.state.collectAsStateWithLifecycle()
             var sound by remember { mutableStateOf(prefs.getBoolean("sound", true)) }
-            var resumed by remember { mutableStateOf(false) }
-            LifecycleResumeEffect(Unit) {
-                resumed = true
-                model.foreground()
-                onPauseOrDispose { resumed = false }
-            }
-
-            val view = LocalView.current
-            val running = timer.phase is TimerPhase.Running
-            DisposableEffect(view, running) {
-                view.keepScreenOn = running
-                onDispose { view.keepScreenOn = false }
-            }
-            CompletionSound(timer.phase, resumed && sound)
-
-            // Refresh display only. The Afsm invocation owns the actual deadline.
-            var today by remember { mutableStateOf(LocalDate.now()) }
-            val remaining by produceState(timer.remainingAt(SystemClock.elapsedRealtime()), timer, resumed) {
-                do {
-                    today = LocalDate.now()
-                    value = timer.remainingAt(SystemClock.elapsedRealtime())
-                    if (!resumed) break
-                    delay(if (running && value > 0) (value - 1) % 1_000 + 1 else 30_000)
-                } while (true)
-            }
-
-            TimerTheme(timer.data.mode) {
-                TimerScreen(
-                    timer, remaining, today, entries, sync, sound,
+            var showBuddy by remember { mutableStateOf(prefs.getBoolean("showBuddy", true)) }
+            val page = rememberSaveable { mutableStateOf(Page.Timer) }
+            key(study.profile?.id) {
+                SessionContent(page, study, app, sound, showBuddy,
                     onSound = {
                         sound = !sound
                         prefs.edit { putBoolean("sound", sound) }
                     },
-                    onConfigure = model::configure,
-                    onStart = model::start,
-                    onPause = model::pause,
-                    onReset = model::reset,
-                    onRetry = model::retry,
-                )
+                    onBuddy = { show ->
+                        showBuddy = show
+                        prefs.edit { putBoolean("showBuddy", show) }
+                    })
             }
         }
+    }
+}
+
+@Composable
+private fun SessionContent(
+    page: MutableState<Page>, study: StudyState, app: StudyModel, sound: Boolean, showBuddy: Boolean,
+    onSound: () -> Unit, onBuddy: (Boolean) -> Unit,
+) {
+    val model = study.timer
+    val timer by model.timer.collectAsStateWithLifecycle()
+    val sync by model.sync.collectAsStateWithLifecycle()
+    val entries by model.entries.collectAsStateWithLifecycle()
+    val rests by model.rests.collectAsStateWithLifecycle()
+    var resumed by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(model) {
+        resumed = true
+        model.foreground()
+        app.refresh(history = true)
+        onPauseOrDispose { resumed = false }
+    }
+    LaunchedEffect(resumed, timer, sync.phase, study.profile?.id) {
+        if (resumed && study.profile != null) {
+            while (true) {
+                app.refresh()
+                delay(5_000)
+            }
+        }
+    }
+
+    val view = LocalView.current
+    val running = timer.phase is TimerPhase.Running
+    DisposableEffect(view, running) {
+        view.keepScreenOn = running
+        onDispose { view.keepScreenOn = false }
+    }
+    CompletionSound(timer.phase, resumed && sound)
+    var zone by remember { mutableStateOf(java.time.ZoneId.systemDefault()) }
+    var today by remember { mutableStateOf(LocalDate.now(zone)) }
+    val remaining by produceState(timer.remainingAt(SystemClock.elapsedRealtime()), timer, resumed) {
+        do {
+            zone = java.time.ZoneId.systemDefault()
+            today = LocalDate.now(zone)
+            value = timer.remainingAt(SystemClock.elapsedRealtime())
+            if (!resumed) break
+            delay(if (running && value > 0) (value - 1) % 1_000 + 1 else 15_000)
+        } while (true)
+    }
+    val days = remember(entries, rests, zone) { timeline(entries, rests, zone) }
+    val wallet = remember(study.wallet, study.profile, entries) {
+        if (study.profile == null) study.wallet.withGuestTime(entries) else study.wallet
+    }
+    TimerTheme(if (page.value == Page.Timer) timer.data.mode else Mode.Focus) {
+        StudyShell(page, study, app, timer, remaining, sync, days, today, wallet,
+            sound, onSound, showBuddy, onBuddy)
     }
 }
 

@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 
 @Composable
-fun TimerDial(state: TimerState, remainingMs: Long, diameter: Dp) {
+fun TimerDial(state: TimerState, remainingMs: Long, diameter: Dp, buddy: Buddy?) {
     val finished = state.phase == TimerPhase.Finished
     val focus = state.data.mode == Mode.Focus
     val label = when (state.phase) {
@@ -44,7 +44,8 @@ fun TimerDial(state: TimerState, remainingMs: Long, diameter: Dp) {
     val palette = colors
     Box(
         Modifier.size(diameter).clearAndSetSemantics {
-            contentDescription = "$label, ${seconds / 60}분 ${seconds % 60}초"
+            contentDescription = "$label, ${seconds / 60}분 ${seconds % 60}초" +
+                if (buddy == null) "" else ", ${state.pose().label} ${buddy.title}"
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -82,13 +83,15 @@ fun TimerDial(state: TimerState, remainingMs: Long, diameter: Dp) {
         }
         val density = LocalDensity.current
         // Android's large-font scaling is nonlinear. Fit digits to the physical dial.
-        val digitSize = diameter * if (density.fontScale > 1f) .245f else .225f
+        val digitSize = diameter * if (density.fontScale > 1f) .236f else .218f
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
+            if (buddy != null) {
+                Portrait(buddy, state.pose(), Modifier.size(diameter * .255f))
+            } else Image(
                 painterResource(if (focus) R.drawable.focus_book else R.drawable.rest_cup),
                 contentDescription = null, modifier = Modifier.height(diameter * .138f),
             )
-            Spacer(Modifier.height(diameter * .027f))
+            Spacer(Modifier.height(diameter * if (buddy == null) .027f else .004f))
             Text(
                 String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60),
                 fontSize = with(density) { digitSize.toSp() }, fontWeight = FontWeight.SemiBold,

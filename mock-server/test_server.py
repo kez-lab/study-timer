@@ -81,7 +81,9 @@ class SessionsTest(unittest.TestCase):
             self.call("PUT", self.path, self.record)
         self.assertEqual(len(self.call()[1]), 1)
         self.assertEqual(self.call("PUT", self.path, self.record)[0], 200)
-        self.assertEqual(len(self.call()[1]), 1)
+        received = self.call()[1]
+        self.assertEqual(len(received), 1)
+        self.observation = ("AC-09", dict(savedRecords=len(received)))
 
     def test_rejects_invalid_sessions(self):
         for value in [0, -1, 5941, True, "5", None]:

@@ -1,0 +1,19 @@
+# Operations
+
+## [2026-12-27] planning | Study Timer
+
+- Source — [ST-20261227](../raw/brief.md), baseline `7194ae9`.
+- Action — Selected active interval accounting, mutual friendships, expiring presence and deterministic companion unlocks.
+- Updated — [Wiki](study-timer.md), [spec](../specs/study-timer/spec.md), [tasks](../specs/study-timer/tasks.md).
+
+## [2026-12-27] verification | Evidence and devices
+
+- Source — [Decisions](06-project/decision-log.md) and the two-device account restore walkthrough.
+- Action — Added explicit handling for disposable inputs, adjacent spans and simultaneous presence. Require comparisons with each acceptance object.
+- Updated — [Contract](../specs/study-timer/spec.md).
+
+## [2026-12-27] implementation and verification | Study Timer 0.2
+
+- Source — [Implementation log](06-project/implementation-log.md), [sanitized observations](../raw/verification/2026-12-27-study-timer/README.md).
+- Action — Preserved the existing Android install, shipped the four app sections in the working tree and verified interval accounting, device isolation, consent and points with two local clients.
+- Updated — [Current state](00-context/current-state.md), [acceptance matrix](../specs/study-timer/tasks.md), [QA](05-qa/verification-report-2026-12-27.md), [behavior](../docs/behavior.md) and [API](../mock-server/README.md).

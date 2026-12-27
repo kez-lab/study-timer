@@ -21,6 +21,8 @@ class TimerViewModel(
     private var book = store.load()
     private val history = MutableStateFlow(book.entries)
     val entries = history.asStateFlow()
+    private val breaks = MutableStateFlow(book.rests)
+    val rests = breaks.asStateFlow()
 
     private val pending = book.entries.filterNot { it.synced }.map { it.session }
     private val sender = afsmHost(
@@ -58,6 +60,9 @@ class TimerViewModel(
                     send(TimerEvent.Stop(run.id, now().elapsedMs))
                 }
                 is TimerCommand.Record -> record(command.session)
+                is TimerCommand.RecordRest -> if (book.rests.none { it.id == command.session.id }) {
+                    save(book.copy(phase = TimerPhase.Finished, rests = book.rests + command.session))
+                }
             }
         },
     )
@@ -66,8 +71,8 @@ class TimerViewModel(
     init {
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             timer.drop(1).collect { state ->
-                // A focus completion and its new local row are saved together by record().
-                if (state.phase != TimerPhase.Finished || state.data.mode == Mode.Break) {
+                // Both completion commands save the phase and its local row together.
+                if (state.phase != TimerPhase.Finished) {
                     save(book.copy(plan = state.data, phase = state.phase))
                 }
             }
@@ -90,6 +95,16 @@ class TimerViewModel(
         book = next
         store.save(next)
         history.value = next.entries
+        breaks.value = next.rests
+    }
+
+    // A remote refresh can race with an offline completion. Only add missing IDs.
+    fun restoreHistory(remote: List<Session>) {
+        val known = book.entries.mapTo(mutableSetOf()) { it.session.id }
+        val missing = remote.filter { known.add(it.id) }.map { Entry(it, synced = true) }
+        if (missing.isNotEmpty()) {
+            save(book.copy(entries = (book.entries + missing).sortedBy { it.session.endedAtMs }))
+        }
     }
 
     fun configure(plan: Plan) = clock.send(TimerEvent.Configure(plan))

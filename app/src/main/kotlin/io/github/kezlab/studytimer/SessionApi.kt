@@ -3,37 +3,115 @@ package io.github.kezlab.studytimer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.ZoneId
 
-// adb reverse tcp:8765 tcp:8765 maps device loopback to mock-server/server.py.
-class SessionApi(private val endpoint: String = "http://127.0.0.1:8765") {
-    suspend fun upload(session: Session): Boolean = withContext(Dispatchers.IO) {
-        val url = URL("$endpoint/sessions/${session.id}")
-        val request = url.openConnection() as HttpURLConnection
+class ServiceProblem(val status: Int, val reason: String) : IOException(reason)
+
+const val LOOPBACK = "http://127.0.0.1:8765"
+
+interface StudyService {
+    suspend fun upload(session: Session, auth: Access? = null): Boolean
+    suspend fun signIn(login: String, password: String, nickname: String?): Access
+    suspend fun logout(auth: Access)
+    suspend fun sessions(auth: Access): List<Session>
+    suspend fun dashboard(auth: Access, presence: Presence): Dashboard
+    suspend fun nickname(auth: Access, name: String): Profile
+    suspend fun friends(auth: Access, action: String, target: String)
+    suspend fun shop(auth: Access, buddy: Buddy, buy: Boolean): Wallet
+}
+
+// Each authenticated call receives the immutable session that originated it.
+class SessionApi(
+    private val endpoint: String = LOOPBACK,
+    private val guestEndpoint: String = LOOPBACK,
+) : StudyService {
+    private suspend inline fun <reified T> request(
+        path: String, auth: Access? = null, body: JsonObject? = null,
+        method: String = if (body == null) "GET" else "POST",
+    ): T = withContext(Dispatchers.IO) {
+        val origin = if (path.startsWith("/v1/")) endpoint else guestEndpoint
+        val connection = URL("$origin$path").openConnection() as HttpURLConnection
         try {
-            request.requestMethod = "PUT"
-            request.connectTimeout = 2_000
-            request.readTimeout = 4_000
-            request.instanceFollowRedirects = false
-            request.doOutput = true
-            request.setRequestProperty("Content-Type", "application/json")
-            val body = mapOf("seconds" to session.seconds.toLong(), "endedAtMs" to session.endedAtMs)
-            val bytes = Json.encodeToString(body).toByteArray()
-            request.setFixedLengthStreamingMode(bytes.size)
-            request.outputStream.use { it.write(bytes) }
-            request.responseCode in 200..201 && request.inputStream.bufferedReader().use {
-                Json.decodeFromString<Session>(it.readText()) == session
+            connection.requestMethod = method
+            connection.connectTimeout = 2_000
+            connection.readTimeout = 4_000
+            connection.instanceFollowRedirects = false
+            if (auth != null) connection.setRequestProperty("Authorization", "Bearer ${auth.token}")
+            if (body != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                val bytes = body.toString().toByteArray()
+                connection.setFixedLengthStreamingMode(bytes.size)
+                connection.outputStream.use { it.write(bytes) }
             }
-        } catch (_: IOException) {
-            false
+            val status = connection.responseCode
+            if (status !in 200..201) {
+                val response = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                val reason = response?.let {
+                    runCatching { Json.parseToJsonElement(it).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull()
+                }
+                throw ServiceProblem(status, reason ?: "unavailable")
+            }
+            connection.inputStream.bufferedReader().use { Json.decodeFromString<T>(it.readText()) }
         } catch (_: SerializationException) {
-            false
+            throw ServiceProblem(0, "invalid_response")
         } finally {
-            request.disconnect()
+            connection.disconnect()
         }
     }
+
+    override suspend fun upload(session: Session, auth: Access?): Boolean {
+        val local = auth == null
+        val wire = if (local) session.copy(spans = emptyList()) else session
+        val path = if (local) "/sessions" else "/v1/sessions"
+        return try {
+            request<Session>("$path/${wire.id}", auth, buildJsonObject {
+                put("seconds", wire.seconds)
+                put("endedAtMs", wire.endedAtMs)
+                if (wire.spans.isNotEmpty()) put("spans", Json.encodeToJsonElement(wire.spans))
+            }, "PUT") == wire
+        } catch (_: IOException) {
+            false // Keep the original local row and ID, including pause gaps.
+        }
+    }
+
+    override suspend fun signIn(login: String, password: String, nickname: String?): Access =
+        request(if (nickname == null) "/v1/login" else "/v1/register", body = buildJsonObject {
+            put("login", login.trim())
+            put("password", password)
+            if (nickname != null) put("nickname", nickname.trim())
+        })
+
+    override suspend fun logout(auth: Access) {
+        request<JsonObject>("/v1/logout", auth, buildJsonObject {})
+    }
+
+    override suspend fun sessions(auth: Access): List<Session> = request("/v1/sessions", auth)
+
+    override suspend fun dashboard(auth: Access, presence: Presence): Dashboard =
+        request("/v1/dashboard", auth, buildJsonObject {
+            put("zone", ZoneId.systemDefault().id)
+            put("activity", presence.activity)
+            put("remainingMs", presence.remainingMs)
+        })
+
+    override suspend fun nickname(auth: Access, name: String): Profile =
+        request("/v1/nickname", auth, buildJsonObject { put("nickname", name.trim()) })
+
+    override suspend fun friends(auth: Access, action: String, target: String) {
+        request<JsonObject>("/v1/friends", auth, buildJsonObject {
+            put("action", action)
+            put(if (action == "request") "code" else "id", target)
+        })
+    }
+
+    override suspend fun shop(auth: Access, buddy: Buddy, buy: Boolean): Wallet =
+        request("/v1/shop", auth, buildJsonObject {
+            put("action", if (buy) "buy" else "equip")
+            put("character", buddy.id)
+        })
 }

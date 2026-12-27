@@ -1,70 +1,67 @@
 <p align="center">
-  <img src="docs/assets/study-timer.svg" width="100%" alt="공부 타이머 — Afsm과 Jetpack Compose로 만든 Android 샘플">
+  <img src="docs/assets/study-timer.svg" width="100%" alt="Study Timer">
 </p>
 
 <p align="center">
   <a href="README.md">English</a> &nbsp;·&nbsp; <strong>한국어</strong>
-  &nbsp; / &nbsp; <a href="#앱-실행">앱 실행</a> &nbsp;·&nbsp; <a href="#응답-유실-재현하기">모의 서버</a> &nbsp;·&nbsp; <a href="#afsm-코드-읽기">Afsm 코드</a>
 </p>
 
-**공부 타이머**는 Jetpack Compose와 [Afsm](https://github.com/kez-lab/afsm/blob/main/README.ko.md)으로 만든 Android 샘플입니다. 타이머와 기록 전송을 두 개의 상태 머신으로 나눴습니다. 오프라인에서도 집중을 마치고 바로 휴식을 시작할 수 있어요. 기록은 나중에 전송하면 됩니다.
+**공부 타이머**는 집중과 휴식을 번갈아 기록하는 Android 앱입니다. 혼자 쓸 때는 로그인 없이 시작할 수 있습니다. 친구를 추가하면 오늘과 이번 주에 얼마나 공부했는지, 지금 책을 펴고 있는지 함께 볼 수 있습니다.
 
 <p align="center">
-  <a href="docs/screenshots/focus.png"><img width="31%" src="docs/screenshots/focus.png" alt="25분 집중 준비"></a>
-  <a href="docs/assets/focus-and-retry.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/running.png"><img width="31%" src="docs/assets/focus-and-retry.gif" alt="10초 집중 후 서버 응답이 끊겨 다시 보내기로 동기화하는 과정"></picture></a>
-  <a href="docs/screenshots/break.png"><img width="31%" src="docs/screenshots/break.png" alt="5분 휴식 준비"></a>
+  <a href="docs/screenshots/v0.2/focus.png"><img width="23%" src="docs/screenshots/v0.2/focus.png" alt="집중 중 책을 읽는 모아"></a>
+  <a href="docs/screenshots/v0.2/calendar.png"><img width="23%" src="docs/screenshots/v0.2/calendar.png" alt="공부한 날과 하루 타임라인"></a>
+  <a href="docs/screenshots/v0.2/friends.png"><img width="23%" src="docs/screenshots/v0.2/friends.png" alt="오늘의 집중 시간과 공부 중, 휴식 중 상태"></a>
+  <a href="docs/screenshots/v0.2/shop.png"><img width="23%" src="docs/screenshots/v0.2/shop.png" alt="공부 친구 네 명을 만나는 상점"></a>
 </p>
 
-<p align="center">
-  <a href="docs/assets/focus-and-retry.gif?raw=true">10초 집중과 재전송 크게 보기 (GIF)</a><br>
-  <a href="docs/screenshots/night.png">다크 모드</a> &nbsp;·&nbsp; <a href="docs/screenshots/landscape.png">가로 화면</a>
-</p>
+[하루 기록](docs/screenshots/v0.2/timeline.png) · [수달 두리의 휴식](docs/screenshots/v0.2/rest.png) · [야간 모드](docs/screenshots/v0.2/night.png) · [화면과 검증 범위](docs/verification.md)
 
-## 앱 실행
+## 바로 시작하기
 
-JDK 17 이상, Android SDK Platform 36과 37.0, Android 8.0 이상 기기 또는 에뮬레이터가 필요합니다. `ANDROID_HOME` 또는 `local.properties`의 `sdk.dir`에 SDK 경로를 지정합니다.
+JDK 17 이상과 Android SDK 플랫폼 36 및 37.0을 설치하고 `ANDROID_HOME` 또는 `local.properties`의 `sdk.dir`을 설정합니다. 앱은 Android 8.0 이상에서 동작합니다.
 
 ```sh
-git clone https://github.com/kez-lab/afsm-study-timer.git
-cd afsm-study-timer
+git clone https://github.com/kez-lab/study-timer.git
+cd study-timer
 ./scripts/prepare-afsm.sh
 ./gradlew :app:assembleDebug
 ```
 
-Android Studio에서 프로젝트를 열고 **app**을 실행합니다. [준비 스크립트](scripts/prepare-afsm.sh)는 [Afsm 커밋 `a5dd8f6`](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d)를 가져와 라이브러리와 그래프 플러그인을 프로젝트의 `.local/m2`에 빌드합니다. 로컬에 Afsm 저장소가 있으면 `./scripts/prepare-afsm.sh ../Afsm`처럼 경로를 지정할 수 있습니다.
+Android Studio에서 **app**을 실행합니다. 처음에는 25분 집중과 5분 휴식으로 시작합니다. 바로 동작을 보려면 시간 버튼 옆의 슬라이더 아이콘에서 **10초로 체험하기 → 집중 시작**을 누릅니다.
 
-**10초 체험**은 시간 선택 버튼 오른쪽의 조절 아이콘에서 시작합니다. **10초로 체험하기 → 집중 시작**을 누른 뒤 **기록**을 열어 보세요. 집중을 끝까지 마쳤을 때만 기록이 쌓입니다. 기본값은 집중 25분, 휴식 5분이고 각각 1~99분 사이로 바꿀 수 있습니다.
+- **기록**에서 파란 점이 찍힌 날을 누르면 그날의 집중과 휴식이 시간순으로 펼쳐집니다. 일시정지한 시간은 빠집니다.
+- **상점**에서는 완료한 집중 1분마다 1P를 받습니다. 5P가 모이면 수달 두리를 미리 보고 구매한 뒤 함께할 수 있습니다. 캐릭터는 집중할 때 책을 읽고 쉴 때 컵을 듭니다. 표시를 끄면 책과 컵만 남습니다.
+- 게스트 기록과 캐릭터는 기기에 남습니다. 로그인하면 해당 계정의 기록과 보유 목록을 따로 불러옵니다. 휴식 기록은 항상 해당 기기에만 남습니다.
+
+## 두 기기로 공부하기
+
+동일한 개발 서버를 사용합니다. 아래 기기 번호를 `adb devices` 결과에 맞게 바꿉니다. 서버에는 `scrypt`와 시간대 데이터가 있는 Python 3.9 이상이 필요합니다.
+
+```sh
+adb devices
+adb -s emulator-5554 reverse tcp:8765 tcp:8765
+adb -s emulator-5556 reverse tcp:8765 tcp:8765
+python3 mock-server/server.py
+```
+
+1. 양쪽에서 **친구 → 로그인 · 회원가입 → 처음이라면 회원가입**으로 각각 다른 아이디와 닉네임을 만듭니다. 개발용 서버이므로 테스트 전용 비밀번호를 사용하세요.
+2. 한쪽에서 **친구 추가**를 누르고 상대의 8자리 코드를 입력합니다. 상대가 **수락**하면 서로의 공부 시간과 상태가 보입니다.
+3. 한 기기에서 집중을 시작하고 다른 기기에서 확인합니다. **오늘**과 **이번 주** 순위는 동기화한 집중 시간으로 계산합니다. 진행 중인 시간은 완료 후 반영됩니다.
+4. 오른쪽 위 **내 계정**에서 닉네임을 바꾸거나 로그아웃합니다. 친구를 누르면 삭제할 수 있습니다.
+
+기본 APK는 기기 내부의 `127.0.0.1:8765`로 연결됩니다. 별도 서비스에서 계정 기능을 쓰려면 [HTTPS 빌드 설정과 API 계약](mock-server/README.md)을 확인하세요. 이 저장소에서 운영 서버를 제공하지는 않습니다.
 
 ## 응답 유실 재현하기
 
-기기 한 대를 연결하고 프로젝트 루트에서 실행합니다. 모의 서버는 Python 3 표준 라이브러리와 SQLite를 사용합니다.
+위 서버를 종료하고 `python3 mock-server/server.py --fault drop-once`로 다시 시작합니다. 게스트로 집중을 마치면 서버가 첫 기록을 저장한 뒤 응답을 끊습니다. `curl -s http://127.0.0.1:8765/sessions`로 확인하고 **기록 → 다시 보내기**를 누릅니다. 같은 ID로 다시 전송해도 해당 기록은 한 건입니다. [동작 기준](docs/behavior.md)
+
+## 라이브러리 사용 예와 검증
+
+이 앱은 Kotlin 라이브러리를 실제 기능에 적용하는 예제이기도 합니다. [Afsm](https://github.com/kez-lab/afsm)은 [타이머](app/afsm-graph/Timer.mmd)와 [전송](app/afsm-graph/Sync.mmd) 상태를 따로 관리합니다. [준비 스크립트](scripts/prepare-afsm.sh)가 [지정된 커밋](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d)을 프로젝트 안의 `.local/m2`에 빌드합니다. 기존 체크아웃이 있다면 `./scripts/prepare-afsm.sh ../Afsm`도 가능합니다.
 
 ```sh
-adb reverse tcp:8765 tcp:8765
-python3 mock-server/server.py --fault drop-once
+python3 scripts/check-study-timer.py
 ```
 
-1. 앞에서 오프라인으로 체험했다면 **기록 → 다시 보내기**를 누릅니다. 보낼 기록이 없다면 10초 집중을 한 번 마칩니다. 서버가 첫 요청을 저장하고 응답을 보내기 직전에 연결을 끊습니다.
-2. 다른 터미널에서 `curl -s http://127.0.0.1:8765/sessions`를 실행합니다. 앱에 재시도 안내가 떠 있어도 서버에는 이미 기록이 있습니다.
-3. **기록 → 다시 보내기**를 누르고 같은 명령으로 다시 조회합니다. 앱에는 **동기화됨**이 표시되고 서버에는 같은 ID의 기록이 한 건만 남습니다.
-
-서버를 끝내려면 Ctrl+C를 누르고 `adb reverse --remove tcp:8765`를 실행합니다. [다른 실패 상황과 서버 옵션](mock-server/README.md)도 확인할 수 있습니다.
-
-## Afsm 코드 읽기
-
-- [TimerMachine](app/src/main/kotlin/io/github/kezlab/studytimer/TimerMachine.kt)은 `Running`에 들어가면 종료 대기를 시작하고 벗어나면 취소합니다. 종료 시각에 일시정지를 눌러도 완료로 처리합니다. [타이머 그래프](app/afsm-graph/Timer.mmd)
-- [SyncMachine](app/src/main/kotlin/io/github/kezlab/studytimer/SyncMachine.kt)은 오래된 미전송 기록부터 보냅니다. 실패한 기록은 같은 ID로 대기열 맨 앞에 남습니다. [전송 그래프](app/afsm-graph/Sync.mmd)
-- [TimerViewModel](app/src/main/kotlin/io/github/kezlab/studytimer/TimerViewModel.kt)은 두 머신을 연결합니다. 앱을 다시 열면 `Restore`로 남은 시간을 복구하고, 이미 끝났다면 원래 종료 시각으로 기록합니다.
-
-진행 중에는 화면을 켜 두고 앱이 보이는 동안 종료음을 냅니다. 앱을 닫으면 다시 열 때 경과한 시간을 반영합니다. 백그라운드 알람은 예약하지 않습니다.
-
-## 검증
-
-```sh
-./gradlew :app:check :app:verifyAfsmMmd
-python3 -m unittest discover -s mock-server -v
-```
-
-상태 전이를 바꾼 뒤 `./gradlew :app:updateAfsmMmd`로 그래프를 갱신하고 변경분을 검토합니다.
-
-[동작 기준과 API](docs/behavior.md) · [앱 테스트](app/src/test/kotlin/io/github/kezlab/studytimer) · [에뮬레이터 검증 기록](docs/verification.md)
+[인수 조건](specs/study-timer/spec.md)과 실제 결과를 비교하고 앱 검사, APK 생성, 상태 그래프와 서버 테스트를 실행합니다. 결과는 `build/reports/study-timer.json`에 저장됩니다. [기기 검증](docs/verification.md)은 따로 기록합니다.
