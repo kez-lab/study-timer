@@ -21,3 +21,5 @@
 | `c16179f` | Added a separate test package, guarded guest snapshots and error interception. Checked ordinary APK isolation. |
 | `fc64de7` | Added the JSON-RPC client, interactive menu and disposable device smoke test. |
 | `4e8b013` | Connected AC-10 to measured JVM and artifact results. [Device observations](../05-qa/inapp-mcp.md) remain separate. |
+
+M07 uses the private Activity delegate and an existing-model-only lookup. See the [lifecycle check](../05-qa/inapp-mcp.md).

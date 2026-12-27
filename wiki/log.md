@@ -33,3 +33,7 @@
 ## [2026-12-27] decision | Tool lifetime
 
 - [ST-MCP-LIFETIME](inapp-mcp.md#register-once-read-the-current-screen) scopes the registration and lookup change to the MCP build. [M07](../specs/inapp-mcp/spec.md) adds a lifecycle check to the existing experiment.
+
+## [2026-12-27] verification | M07
+
+[Lifecycle checks](05-qa/inapp-mcp.md) passed on the JVM and Android 16.

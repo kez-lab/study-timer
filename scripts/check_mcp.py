@@ -8,6 +8,8 @@ from pathlib import Path
 
 BASE_ID = "io.github.kezlab.studytimer"
 REQUIRED_TESTS = {
+    "lookupNeverCreatesOrReplacesTheScreensModel",
+    "registeredStatusFailsBetweenOwnersAndReadsTheNextScreen",
     "oneShotInjectionLeavesRetryRealAndRedactsBothReplies",
     "authAndOwnerOperationsAreNeverInterceptedOrRecorded",
     "dashboardErrorsCannotInjectAnAccountOrLedger",
@@ -50,7 +52,7 @@ def artifacts():
         if app_id != BASE_ID + (".mcp" if isolated else "") or debuggable != (name != "release"):
             raise SystemExit(f"Wrong package or debuggability in {apk.name}")
         # Check every DEX for type descriptors, including references to classes outside the APK.
-        markers = [b"Lio/github/kezlab/inappmcp/", b"/McpApplication;", b"/GuestCheckpoints;",
+        markers = [b"Lio/github/kezlab/inappmcp/", b"/McpApplication;", b"/StudyToolsKt;", b"/GuestCheckpoints;",
                    b"/StudyNetwork;", b"study_fixture", b"study_status"]
         found = set()
         with zipfile.ZipFile(apk) as archive:

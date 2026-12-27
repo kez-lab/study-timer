@@ -77,6 +77,10 @@ python3 scripts/study_mcp.py api_clear_mocks
 - [테스트 기록](../app/src/mcp/kotlin/io/github/kezlab/studytimer/GuestCheckpoints.kt)은 완료된 집중 시간을 넣어 기존 포인트 계산을 거친다. 전송 큐에 들어가지 않도록 처리해 타임라인에 ‘동기화됨’으로 보인다. 서버에는 저장되지 않는다. `study_status.fixtureRows`로 구분한다.
 - 같은 기기의 다른 앱도 루프백에 접근할 수 있다. `instance_id`는 프로세스 혼동을 줄이는 값이며 접근 비밀이 아니다. 외부 네트워크에 포트를 열지 않는다.
 
+## 한 번 등록하고 호출할 때 읽기
+
+[전용 Application](../app/src/mcp/kotlin/io/github/kezlab/studytimer/McpApplication.kt)이 서버 시작 전에 [등록 함수 두 개](../app/src/mcp/kotlin/io/github/kezlab/studytimer/StudyTools.kt)를 호출한다. 화면의 `app` 프로퍼티는 private으로 유지한다. 각 호출은 메인 스레드에서 현재 Activity의 ViewModelStore와 기본 키를 사용한다. 모델이 없으면 생성하지 않고 도구 오류를 돌려준다. 화면을 다시 열면 같은 도구가 현재 모델을 읽는다.
+
 ## 종료
 
 직접 실행한 서버는 해당 터미널에서 Ctrl+C로 종료한다. 아래 명령은 이 실험에서 만든 터널과 테스트 앱만 닫는다.

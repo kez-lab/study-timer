@@ -21,7 +21,7 @@ import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("study", MODE_PRIVATE) }
-    internal val app by viewModels<StudyModel> {
+    private val app by viewModels<StudyModel> {
         val origin = BuildConfig.STUDY_API_ORIGIN.ifEmpty { LOOPBACK }
         val api = SessionApi(origin, interceptor = application as? HttpInterceptor)
         viewModelFactory { initializer { StudyModel(DeviceStore(prefs, origin), api) } }

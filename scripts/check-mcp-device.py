@@ -115,6 +115,29 @@ def smoke(device, client, rows):
     require(start["canCheckpoint"] and start["phase"] == "ready" and start["mode"] == "focus"
             and not start["recentDays"] and start["companions"] == 1, "Use an empty guest on the Timer tab")
     device.find("집중 시작")
+    device.adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    try:
+        # The key event returns before Android has paused the Activity.
+        def in_background():
+            try:
+                status()
+            except McpError as error:
+                if "Resume Study Timer first" in str(error):
+                    return True
+                raise
+            return False
+        wait(in_background, "Activity pause")
+        expect_blocked(status, "Resume Study Timer first")
+        expect_blocked(lambda: call("api_clear_logs"), "Resume Study Timer first")
+        require(client.tools().count("study_status") == 1, "Status must stay registered without an owner")
+    finally:
+        device.adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
+                   "-c", "android.intent.category.LAUNCHER", "-f", "0x10200000", "-n",
+                   PACKAGE + "/io.github.kezlab.studytimer.MainActivity")
+    device.find("집중 시작")
+    require(call("mcp_get_server_info")["instanceId"] == client.instance and status() == start,
+            "Expected the same running server and the current screen on resume")
+    print("PASS · home blocks reads and writes, status resumes on the same server")
     info = call("state_list_snapshots")
     require(info["snapshotCount"] < info["maxSnapshots"] and not call("api_list_mocks")
             and not call("api_list_held"), "Use a free checkpoint slot and clear test rules first")
