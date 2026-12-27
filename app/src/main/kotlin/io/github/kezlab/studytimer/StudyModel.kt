@@ -53,9 +53,14 @@ class StudyModel(
 
     private fun switch(session: Access?, message: String? = null) {
         storage.setAccess(session)
-        machines.clear()
         auth = session
-        current.value = open(session).copy(message = message)
+        reopenNotebook(message)
+    }
+
+    // After a store change, discard both machines and bind fresh ones to the current owner.
+    internal fun reopenNotebook(message: String? = null) {
+        machines.clear()
+        current.value = open(auth).copy(message = message)
         refresh(history = true)
     }
 

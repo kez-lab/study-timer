@@ -23,7 +23,8 @@ class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("study", MODE_PRIVATE) }
     private val app by viewModels<StudyModel> {
         val origin = BuildConfig.STUDY_API_ORIGIN.ifEmpty { LOOPBACK }
-        viewModelFactory { initializer { StudyModel(DeviceStore(prefs, origin), SessionApi(origin)) } }
+        val api = SessionApi(origin, interceptor = application as? HttpInterceptor)
+        viewModelFactory { initializer { StudyModel(DeviceStore(prefs, origin), api) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

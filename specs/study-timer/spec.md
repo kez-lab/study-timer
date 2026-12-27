@@ -26,6 +26,8 @@ One point per accumulated 60 completed focus seconds. Sub-minute remainders carr
 
 ## AC-09 · Scope and delivery
 
+The following deferral applied to 0.2. [ST-MCP-20261227](../inapp-mcp/spec.md) now scopes the exclusion to ordinary debug and release artifacts and adds a separate test application.
+
 Retain existing anonymous retry demonstration. Verify offline completion, lost replies, stale events and no duplicate reward. Keep InApp MCP out of this change. Record tests and sanitized emulator evidence before branch publication. Use a pull request, then merge after verification.
 
 ### AC-05 transport addendum

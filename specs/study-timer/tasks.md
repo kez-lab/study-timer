@@ -13,8 +13,9 @@ Complete each item with executable checks or named observations. The source cont
 | 07 | Study, pause, break, stale expiry, logout and offline display |
 | 08 | Fractional minutes, insufficient funds, duplicate and simultaneous purchases, equip and restore, both poses |
 | 09 | Pinned Afsm, unit tests, lint, graphs, loopback faults, APK, two isolated emulator clients and branch review |
+| 10 | [Isolated InApp MCP experiment](../inapp-mcp/tasks.md) after 0.2 |
 
-## Results · 2026-12-27
+## Results · 0.2 on 2026-12-27
 
 Run [the checker](../../scripts/check-study-timer.py) after preparing Afsm. It checks source locators, requires named tests to pass, and compares measured fields to the [acceptance objects](../../wiki/study-timer.md). The [device log](../../docs/verification.md) covers separate UI operations and limitations.
 
@@ -31,3 +32,5 @@ Run [the checker](../../scripts/check-study-timer.py) after preparing Afsm. It c
 | 09 | One row after retry, no InApp MCP dependency declared | Clean-source build, lint, graph and signature checks. Publish through a separate branch and PR. |
 
 The Android contract is project-owned. The structured mobile-sdd proposal is unsigned. Its proposal result is separate from these checks.
+
+The [follow-up evaluation](../../wiki/05-qa/inapp-mcp.md) extends the Android matrix to ten cases. AC-09 checks ordinary APKs. AC-10 compares the separate package, fixture upload count, restored points and HTTP statuses with observations.

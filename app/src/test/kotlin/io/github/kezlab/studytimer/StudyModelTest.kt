@@ -89,7 +89,7 @@ class StudyModelTest {
         assertTrue("otter" in model.state.value.wallet.owned)
     }
 
-    private class MemoryAccounts : AccountStore {
+    internal class MemoryAccounts : AccountStore {
         private var saved: Access? = null
         private val books = mutableMapOf<String?, Notebook>()
         private val wallets = mutableMapOf<String?, Wallet>()
@@ -103,7 +103,7 @@ class StudyModelTest {
         override fun saveWallet(owner: String?, wallet: Wallet) { wallets[owner] = wallet }
     }
 
-    private class FakeService : StudyService {
+    internal class FakeService : StudyService {
         val revoked = mutableListOf<String>()
         val uploads = mutableListOf<Pair<String, String?>>()
         var gate: CompletableDeferred<Unit>? = null

@@ -56,6 +56,21 @@ python3 mock-server/server.py
 
 위 서버를 종료하고 `python3 mock-server/server.py --fault drop-once`로 다시 시작합니다. 게스트로 집중을 마치면 서버가 첫 기록을 저장한 뒤 응답을 끊습니다. `curl -s http://127.0.0.1:8765/sessions`로 확인하고 **기록 → 다시 보내기**를 누릅니다. 같은 ID로 다시 전송해도 해당 기록은 한 건입니다. [동작 기준](docs/behavior.md)
 
+## InApp MCP로 테스트하기
+
+[InApp MCP](https://github.com/kez-lab/inapp-mcp) 0.3.0을 별도 `mcp` 빌드에 연결했습니다. 기존 앱과 나란히 설치하며 일반 디버그·릴리스에는 MCP가 들어가지 않습니다. 위 빌드 준비를 마치고 빈 테스트 에뮬레이터를 사용합니다.
+
+```sh
+./gradlew :app:assembleMcp
+device=emulator-5554
+android run --device="$device" --apks=app/build/outputs/apk/mcp/app-mcp.apk --activity=io.github.kezlab.studytimer.MainActivity
+python3 scripts/check-mcp-device.py --device "$device"
+```
+
+이 검사는 임시 서버와 터널을 직접 준비합니다. 상점 5P 구매와 복원, 자정 기록, 10초 집중 후 전송 보류·실패·재시도를 한 번에 확인합니다. 수동으로 서버에 연결하기 전에 실행하세요.
+
+[직접 조작하기](docs/inapp-mcp.md#직접-조작하기)의 연결을 마치면 `python3 scripts/study_mcp.py demo`에서 숫자로 테스트 조건을 바꿀 수 있습니다. [실측 결과와 스크린샷](wiki/05-qa/inapp-mcp.md)도 확인해 보세요.
+
 ## 라이브러리 사용 예와 검증
 
 이 앱은 Kotlin 라이브러리를 실제 기능에 적용하는 예제이기도 합니다. [Afsm](https://github.com/kez-lab/afsm)은 [타이머](app/afsm-graph/Timer.mmd)와 [전송](app/afsm-graph/Sync.mmd) 상태를 따로 관리합니다. [준비 스크립트](scripts/prepare-afsm.sh)가 [지정된 커밋](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d)을 프로젝트 안의 `.local/m2`에 빌드합니다. 기존 체크아웃이 있다면 `./scripts/prepare-afsm.sh ../Afsm`도 가능합니다.

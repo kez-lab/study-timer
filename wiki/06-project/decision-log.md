@@ -17,3 +17,11 @@ The first two-emulator walk-through used a single loopback service through two r
 - Assumption for multiple devices. A running timer on one device wins over another device merely viewing the account. Among simultaneous runs, show the most recently reported active one. Each device retains its own expiry and logout.
 - Adjacent active spans can join. Preserve earlier pause gaps when that happens.
 - Verify acceptance values against the Android and service results for the documented scenarios. A green test with an unrelated name or expected value cannot prove the contract.
+
+## 2026-12-27 · Testability experiment after 0.2
+
+[ST-MCP-20261227](../inapp-mcp.md) opens the previously deferred integration. Restrict it to a separate loopback-only debug package. AC-09 continues to protect exactly-once delivery and now checks the actual ordinary APKs. Keep the earlier 0.2 observations as historical evidence.
+
+## 2026-12-27 · ST-MCP-LIFETIME
+
+The integration review chose explicit registration once at application startup. A registered tool outlives the screen and resolves its target at invocation time. Report an unavailable screen as a tool error. Keep the UI's ViewModel property private. This supersedes the direct Activity property access in the initial MCP experiment. No new core API, per-screen registration, generated module list or state subscription is required.
