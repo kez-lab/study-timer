@@ -25,3 +25,7 @@ The first two-emulator walk-through used a single loopback service through two r
 ## 2026-12-27 · ST-MCP-LIFETIME
 
 The integration review chose explicit registration once at application startup. A registered tool outlives the screen and resolves its target at invocation time. Report an unavailable screen as a tool error. Keep the UI's ViewModel property private. This supersedes the direct Activity property access in the initial MCP experiment. No new core API, per-screen registration, generated module list or state subscription is required.
+
+## 2026-12-27 · ST-MCP-MULTI
+
+Use serial-specific, temporary ADB forwards in the host CLI. Existing explicit port users keep their paths. Require a target when multiple devices are online. Only the status overview can read multiple emulators in one command. Leave each device's backend connection under the tester's control.
