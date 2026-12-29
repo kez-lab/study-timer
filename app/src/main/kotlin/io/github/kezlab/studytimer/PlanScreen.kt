@@ -3,35 +3,36 @@ package io.github.kezlab.studytimer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.*
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.util.packInts
+import androidx.compose.ui.util.unpackInt1
+import androidx.compose.ui.util.unpackInt2
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
- * BEFORE (Unoptimized):
- * Intentionally combines common Compose recomposition bottlenecks on a realistic Study Timer Plan tab:
- * 1. Root reads 50ms [PlanUiState.remainingMs] and re-filters [plans] on every tick without `remember`.
- * 2. Backwards Write (`Read -> Write`) updating [visibleCardCount] after reading it earlier in Composition.
- * 3. `produceState` + `snapshotFlow` + raw `firstVisibleItemScrollOffset` read at root for FAB state.
- * 4. `onGloballyPositioned` writing `MutableState` coordinates for [PlanTipPopup].
- * 5. `LazyColumn` missing `key` & `contentType`, `indexOf` O(N^2) lookup, `mutableStateListOf` read in `items`.
+ * AFTER (Optimized with jetpack-compose-performance):
+ * 1. Root never reads 50ms [PlanViewModel.remainingMs]; only leaf Draw/Text scopes subscribe.
+ * 2. Backwards write (`visibleCardCount`) and root `firstVisibleItemScrollOffset` read removed.
+ * 3. Scroll-to-top FAB isolated with Compose 1.13+ `computedStateOf`.
+ * 4. `itemsIndexed` with primitive `Long` `key` + `contentType`, `mutableStateSetOf`, and per-card `computedStateOf`.
+ * 5. `LocalDensity`, `ZoneId`, and `DateTimeFormatter` hoisted once at screen scope.
  */
-@Suppress("FrequentlyChangingValue")
 @Composable
 fun PlanScreen(
     timer: TimerState,
@@ -48,55 +49,83 @@ fun PlanScreen(
         planViewModel.syncTimer(timer)
     }
 
-    // Bottleneck 1: Monolithic state read at screen root (invalidates 20 times/sec while running)
-    val uiState by planViewModel.uiState.collectAsStateWithLifecycle()
+    // In-memory ViewModel StateFlow without cold upstream work -> collectAsState avoids Lifecycle observer overhead
+    val uiState by planViewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
-    // Bottleneck 2: O(N) list filtering inside root composition without `remember` keys
-    val query = uiState.goalQuery.trim()
-    val filteredPlans = uiState.plans.filter { item ->
-        val matchesCategory = when (uiState.selectedCategory) {
-            PlanCategory.ALL -> true
-            PlanCategory.DONE -> item.completed
-            else -> item.category == uiState.selectedCategory && !item.completed
-        }
-        val matchesQuery = query.isEmpty() ||
-            item.title.contains(query, ignoreCase = true) ||
-            item.subject.contains(query, ignoreCase = true)
-        matchesCategory && matchesQuery
-    }
+    // Hoist CompositionLocals and heavy formatters out of LazyColumn items
+    val fontScale = LocalDensity.current.fontScale
+    val zoneId = remember { ZoneId.systemDefault() }
+    val timestampFormatter = remember { DateTimeFormatter.ofPattern("MM.dd HH:mm", Locale.KOREA) }
 
-    // Bottleneck 3: Backwards Write (Read -> Write in the same composition pass)
-    var visibleCardCount by remember { mutableIntStateOf(0) }
-    val scrollOffsetPx = listState.firstVisibleItemScrollOffset
-
-    // Bottleneck 4: Async produceState + snapshotFlow for a simple scroll threshold boolean
-    val showScrollTopFab by produceState(initialValue = false, listState) {
-        snapshotFlow { listState.firstVisibleItemScrollOffset }
-            .collect { offset ->
-                value = listState.firstVisibleItemIndex > 1 || offset > 260
+    // Explicit `remember` keys cache O(N) list filtering across unrelated state updates
+    val filteredPlans = remember(uiState.plans, uiState.selectedCategory, uiState.goalQuery) {
+        val query = uiState.goalQuery.trim()
+        uiState.plans.filter { item ->
+            val matchesCategory = when (uiState.selectedCategory) {
+                PlanCategory.ALL -> true
+                PlanCategory.DONE -> item.completed
+                else -> item.category == uiState.selectedCategory && !item.completed
             }
+            val matchesQuery = query.isEmpty() ||
+                item.title.contains(query, ignoreCase = true) ||
+                item.subject.contains(query, ignoreCase = true)
+            matchesCategory && matchesQuery
+        }
     }
 
-    // Bottleneck 5: mutableStateListOf O(N) linear contains() for expand/collapse tracking
-    val expandedIds = remember { mutableStateListOf<Long>() }
-    var tipAnchorBottomPx by remember { mutableIntStateOf(0) }
-
-    val progress = (uiState.remainingMs.toFloat() / uiState.totalDurationMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
-    val validationError = validatePlanGoal(uiState.goalQuery)
-    val completedCount = uiState.plans.count { it.completed }
-    val totalPlannedMinutes = uiState.plans.sumOf { it.durationMinutes }
-
-    val applyMinutes: (Int) -> Unit = { minutes ->
-        val wasRunning = timer.phase is TimerPhase.Running
-        if (timer.phase != TimerPhase.Ready && timer.phase != TimerPhase.Finished) {
-            onReset()
+    // Zero-allocation primitive packing instead of Pair<Int, Int>
+    val packedSummary = remember(uiState.plans) {
+        var done = 0
+        var minutes = 0
+        for (i in uiState.plans.indices) {
+            val plan = uiState.plans[i]
+            if (plan.completed) done += 1
+            minutes += plan.durationMinutes
         }
-        onConfigure(timer.data.copy(mode = Mode.Focus).withSeconds(minutes * 60))
-        if (wasRunning) {
-            onStart()
+        packInts(done, minutes)
+    }
+    val completedCount = unpackInt1(packedSummary)
+    val totalPlannedMinutes = unpackInt2(packedSummary)
+
+    // O(1) SnapshotStateSet instead of O(N) mutableStateListOf
+    val expandedIds = remember { mutableStateSetOf<Long>() }
+    val validationError = remember(uiState.goalQuery) { validatePlanGoal(uiState.goalQuery) }
+
+    val currentTimer by rememberUpdatedState(timer)
+    val currentOnReset by rememberUpdatedState(onReset)
+    val currentOnConfigure by rememberUpdatedState(onConfigure)
+    val currentOnStart by rememberUpdatedState(onStart)
+    val currentOnPause by rememberUpdatedState(onPause)
+
+    val applyMinutes: (Int) -> Unit = remember {
+        { minutes ->
+            val latest = currentTimer
+            val wasRunning = latest.phase is TimerPhase.Running
+            if (latest.phase != TimerPhase.Ready && latest.phase != TimerPhase.Finished) {
+                currentOnReset()
+            }
+            currentOnConfigure(latest.data.copy(mode = Mode.Focus).withSeconds(minutes * 60))
+            if (wasRunning) {
+                currentOnStart()
+            }
         }
+    }
+
+    val onStartOrPause: () -> Unit = remember {
+        {
+            if (currentTimer.phase is TimerPhase.Running) currentOnPause() else currentOnStart()
+        }
+    }
+    val onOpenGoalDialog: () -> Unit = remember(planViewModel) {
+        { planViewModel.openGoalDialog(currentTimer.data.seconds) }
+    }
+    val onAddGoal: () -> Unit = remember(planViewModel) {
+        { planViewModel.addOrValidateGoal((currentTimer.data.seconds / 60).coerceAtLeast(15)) }
+    }
+    val onSelectPreset: (PlanPreset) -> Unit = remember(applyMinutes) {
+        { preset -> applyMinutes(preset.minutes) }
     }
 
     Box(
@@ -114,49 +143,31 @@ fun PlanScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 84.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
+            item(key = "header_section", contentType = "header") {
                 PageTitle("공부 계획", onProfile) {
-                    Text(
-                        text = "노출 ${uiState.impressionCount}회 · 화면 ${visibleCardCount}개",
-                        fontSize = 12.sp,
-                        color = colors.onSurfaceVariant,
+                    PlanImpressionText(
+                        impressionCountFlow = planViewModel.impressionCount,
+                        filteredCount = filteredPlans.size,
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { coords ->
-                            tipAnchorBottomPx = coords.boundsInParent().bottom.roundToInt()
-                        },
-                ) {
-                    PlanTimerHero(
-                        timer = timer,
-                        remainingMs = uiState.remainingMs,
-                        progress = progress,
-                        selectedPresetId = uiState.selectedPresetId,
-                        isTipVisible = uiState.isTipPopupVisible,
-                        onSelectPreset = { preset -> applyMinutes(preset.minutes) },
-                        onToggleTip = planViewModel::toggleTipPopup,
-                        showRecompBadges = showRecompBadges,
-                    )
-                    if (uiState.isTipPopupVisible) {
-                        val tipOffsetPx = with(LocalDensity.current) { 54.dp.roundToPx() }
-                        PlanTipPopup(
-                            offsetY = (tipAnchorBottomPx * 0) + tipOffsetPx,
-                            remainingMs = uiState.remainingMs,
-                            onDismiss = planViewModel::dismissTipPopup,
-                            showRecompBadges = showRecompBadges,
-                        )
-                    }
-                }
+                PlanTimerHero(
+                    timer = timer,
+                    remainingMsFlow = planViewModel.remainingMs,
+                    totalDurationMs = uiState.totalDurationMs,
+                    selectedPresetId = uiState.selectedPresetId,
+                    isTipVisible = uiState.isTipPopupVisible,
+                    onSelectPreset = onSelectPreset,
+                    onToggleTip = planViewModel::toggleTipPopup,
+                    onDismissTip = planViewModel::dismissTipPopup,
+                    showRecompBadges = showRecompBadges,
+                )
                 Spacer(Modifier.height(10.dp))
                 PlanControlBar(
                     isRunning = uiState.isRunning,
                     isActive = timer.phase != TimerPhase.Ready && timer.phase != TimerPhase.Finished,
-                    remainingSecondsHint = (uiState.remainingMs / 1_000L).toInt(),
-                    onStartOrPause = { if (uiState.isRunning) onPause() else onStart() },
-                    onOpenGoalDialog = { planViewModel.openGoalDialog(timer.data.seconds) },
+                    onStartOrPause = onStartOrPause,
+                    onOpenGoalDialog = onOpenGoalDialog,
                     onReset = onReset,
                     showRecompBadges = showRecompBadges,
                 )
@@ -169,7 +180,7 @@ fun PlanScreen(
                     errorShakeTrigger = uiState.errorShakeTrigger,
                     onQueryChange = planViewModel::onGoalQueryChange,
                     onClearQuery = planViewModel::clearGoalQuery,
-                    onAddGoal = { planViewModel.addOrValidateGoal((timer.data.seconds / 60).coerceAtLeast(15)) },
+                    onAddGoal = onAddGoal,
                     onSelectCategory = planViewModel::selectCategory,
                     showRecompBadges = showRecompBadges,
                 )
@@ -179,7 +190,6 @@ fun PlanScreen(
                     totalCount = uiState.plans.size,
                     totalPlannedMinutes = totalPlannedMinutes,
                     todayFocusMs = todaySummary.focusMs,
-                    scrollOffsetHint = scrollOffsetPx,
                     showRecompBadges = showRecompBadges,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -193,7 +203,7 @@ fun PlanScreen(
             }
 
             if (filteredPlans.isEmpty()) {
-                item {
+                item(key = "empty_hint", contentType = "empty") {
                     Hint(
                         "조건에 맞는 공부 계획이 없어요. 검색어나 필터를 바꿔 보세요.",
                         Modifier.padding(vertical = 20.dp),
@@ -201,50 +211,56 @@ fun PlanScreen(
                 }
             }
 
-            // Bottleneck 6: No `key`, no `contentType`, O(N^2) `indexOf`, and outer `expandedIds.contains`
-            items(filteredPlans) { item ->
-                val index = filteredPlans.indexOf(item)
-                val isExpanded = expandedIds.contains(item.id)
+            itemsIndexed(
+                items = filteredPlans,
+                key = { _, item -> item.id },
+                contentType = { _, item -> item.type },
+            ) { index, item ->
+                // Per-card computedStateOf isolates expansion reads from the outer itemsIndexed scope
+                val isExpandedState = remember(item.id, expandedIds) {
+                    computedStateOf { item.id in expandedIds }
+                }
+                val onToggleExpand = remember(item.id, expandedIds) {
+                    {
+                        if (!expandedIds.add(item.id)) {
+                            expandedIds.remove(item.id)
+                        }
+                    }
+                }
+                val onToggleComplete = remember(item.id, planViewModel) {
+                    { planViewModel.togglePlanCompleted(item.id) }
+                }
+                val onStartWithPlan = remember(item.id, item.durationMinutes, applyMinutes) {
+                    {
+                        applyMinutes(item.durationMinutes)
+                        currentOnStart()
+                    }
+                }
                 ExpandablePlanCard(
                     index = index,
                     item = item,
-                    isExpanded = isExpanded,
-                    liveRemainingSec = (uiState.remainingMs / 1_000L).toInt(),
-                    onToggleExpand = {
-                        if (expandedIds.contains(item.id)) {
-                            expandedIds.remove(item.id)
-                        } else {
-                            expandedIds.add(item.id)
-                        }
-                    },
-                    onToggleComplete = { planViewModel.togglePlanCompleted(item.id) },
-                    onStartWithPlan = {
-                        applyMinutes(item.durationMinutes)
-                        onStart()
-                    },
+                    isExpandedProvider = { isExpandedState.value },
+                    remainingMsFlow = planViewModel.remainingMs,
+                    fontScale = fontScale,
+                    zoneId = zoneId,
+                    timestampFormatter = timestampFormatter,
+                    onToggleExpand = onToggleExpand,
+                    onToggleComplete = onToggleComplete,
+                    onStartWithPlan = onStartWithPlan,
                     onImpression = planViewModel::recordCardImpression,
                     showRecompBadges = showRecompBadges,
                 )
             }
         }
 
-        // Intentional Backwards Write: writing to `visibleCardCount` AFTER it was read in PageTitle above!
-        visibleCardCount = listState.layoutInfo.visibleItemsInfo.size
-
-        if (showScrollTopFab) {
-            ExtendedFloatingActionButton(
-                onClick = { coroutineScope.launch { listState.animateScrollToItem(0) } },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .recompBadge("ScrollTopFab", showRecompBadges),
-                shape = CircleShape,
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-            ) {
-                Text("맨 위로", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            }
-        }
+        ScrollToTopFab(
+            listState = listState,
+            onScrollToTop = { coroutineScope.launch { listState.animateScrollToItem(0) } },
+            showRecompBadges = showRecompBadges,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+        )
     }
 
     if (uiState.isGoalDialogOpen) {
@@ -259,5 +275,42 @@ fun PlanScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun PlanImpressionText(
+    impressionCountFlow: kotlinx.coroutines.flow.StateFlow<Int>,
+    filteredCount: Int,
+) {
+    val impressions by impressionCountFlow.collectAsState()
+    Text(
+        text = "노출 ${impressions}회 · 항목 ${filteredCount}개",
+        fontSize = 12.sp,
+        color = colors.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun ScrollToTopFab(
+    listState: LazyListState,
+    onScrollToTop: () -> Unit,
+    showRecompBadges: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    // Compose 1.13+ computedStateOf: fast synchronous threshold check without cache invalidation overhead
+    val isVisible by remember(listState) {
+        computedStateOf { listState.firstVisibleItemIndex > 1 }
+    }
+    if (isVisible) {
+        ExtendedFloatingActionButton(
+            onClick = onScrollToTop,
+            modifier = modifier.recompBadge("ScrollTopFab", showRecompBadges),
+            shape = CircleShape,
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+        ) {
+            Text("맨 위로", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
     }
 }

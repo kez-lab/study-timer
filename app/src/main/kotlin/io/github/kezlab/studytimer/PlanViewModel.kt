@@ -12,12 +12,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * BEFORE (Unoptimized):
- * High-frequency 50ms [remainingMs] updates live inside the monolithic [PlanUiState],
- * invalidating every reader of [uiState] 20 times per second while the timer is running.
+ * AFTER (Optimized):
+ * High-frequency 50ms timer ticks are decoupled into [PlanViewModel.remainingMs] so low-frequency
+ * UI state ([PlanUiState]) never invalidates buttons, text inputs, dialogs, or LazyColumn items.
+ * Following jetpack-compose-performance (Strong Skipping Mode), collection-bearing models keep
+ * standard `kotlin.collections.List` without `@Immutable` or `ImmutableList` so Compose uses O(1) `===`.
  */
 data class PlanUiState(
-    val remainingMs: Long = 25 * 60 * 1_000L,
     val totalDurationMs: Long = 25 * 60 * 1_000L,
     val isRunning: Boolean = false,
     val selectedPresetId: String = "p25",
@@ -28,7 +29,6 @@ data class PlanUiState(
     val isTipPopupVisible: Boolean = false,
     val errorShakeTrigger: Int = 0,
     val validationErrorCount: Int = 0,
-    val impressionCount: Int = 0,
     val customMinutesInput: String = "25",
     val dialogError: String? = null,
 )
@@ -39,6 +39,14 @@ class PlanViewModel(
     private val _uiState = MutableStateFlow(PlanUiState())
     val uiState: StateFlow<PlanUiState> = _uiState.asStateFlow()
 
+    // Dedicated 20Hz stream observed only by leaf Draw/Text scopes
+    private val _remainingMs = MutableStateFlow(25 * 60 * 1_000L)
+    val remainingMs: StateFlow<Long> = _remainingMs.asStateFlow()
+
+    // Dedicated impression stream observed only by leaf header caption
+    private val _impressionCount = MutableStateFlow(0)
+    val impressionCount: StateFlow<Int> = _impressionCount.asStateFlow()
+
     private var tickerJob: Job? = null
     private var latestTimer: TimerState? = null
     private var lastValidationError: String? = null
@@ -48,9 +56,9 @@ class PlanViewModel(
         val totalMs = (timer.data.seconds * 1_000L).coerceAtLeast(1_000L)
         val running = timer.phase is TimerPhase.Running
         val matchedPreset = PlanSeedData.presets.firstOrNull { it.minutes * 60 == timer.data.seconds }?.id.orEmpty()
+        _remainingMs.value = timer.remainingAt(elapsedRealtime())
         _uiState.update {
             it.copy(
-                remainingMs = timer.remainingAt(elapsedRealtime()),
                 totalDurationMs = totalMs,
                 isRunning = running,
                 selectedPresetId = matchedPreset,
@@ -72,9 +80,7 @@ class PlanViewModel(
                 delay(50L)
                 val snapshot = latestTimer ?: break
                 if (snapshot.phase !is TimerPhase.Running) break
-                _uiState.update {
-                    it.copy(remainingMs = snapshot.remainingAt(elapsedRealtime()))
-                }
+                _remainingMs.value = snapshot.remainingAt(elapsedRealtime())
             }
         }
     }
@@ -198,6 +204,6 @@ class PlanViewModel(
     }
 
     fun recordCardImpression() {
-        _uiState.update { it.copy(impressionCount = it.impressionCount + 1) }
+        _impressionCount.update { it + 1 }
     }
 }
