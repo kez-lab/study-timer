@@ -22,6 +22,7 @@ import java.time.LocalDate
 
 enum class Page(val label: String, val icon: Int) {
     Timer("타이머", R.drawable.ic_timer),
+    Plan("계획", R.drawable.ic_plan),
     History("기록", R.drawable.ic_calendar),
     Friends("친구", R.drawable.ic_people),
     Shop("상점", R.drawable.ic_shop),
@@ -31,7 +32,7 @@ enum class Page(val label: String, val icon: Int) {
 fun StudyShell(
     pageState: MutableState<Page>, study: StudyState, app: StudyModel, timer: TimerState, remaining: Long, sync: SyncState,
     days: Map<LocalDate, StudyDay>, today: LocalDate, wallet: Wallet, sound: Boolean, onSound: () -> Unit,
-    showBuddy: Boolean, onBuddy: (Boolean) -> Unit,
+    showBuddy: Boolean, onBuddy: (Boolean) -> Unit, showRecompBadges: Boolean = false,
 ) {
     var page by pageState
     var profile by rememberSaveable { mutableStateOf(false) }
@@ -49,7 +50,7 @@ fun StudyShell(
         }
     }
     LaunchedEffect(page) {
-        if (page != Page.Timer) app.refresh(history = page == Page.History)
+        if (page != Page.Timer && page != Page.Plan) app.refresh(history = page == Page.History)
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
         val rail = maxWidth >= 600.dp && maxHeight < 540.dp
@@ -61,6 +62,16 @@ fun StudyShell(
                     if (showBuddy) Buddy.named(wallet.equipped) else null,
                     openProfile, { page = Page.History }, sound, onSound, model::configure,
                     model::start, model::pause, model::reset,
+                )
+                page == Page.Plan -> PlanScreen(
+                    timer = timer,
+                    todaySummary = days[today] ?: StudyDay(),
+                    onProfile = openProfile,
+                    onConfigure = model::configure,
+                    onStart = model::start,
+                    onPause = model::pause,
+                    onReset = model::reset,
+                    showRecompBadges = showRecompBadges,
                 )
                 page == Page.History -> HistoryScreen(days, today, sync, model::retry, openProfile)
                 page == Page.Friends -> FriendsScreen(study, app, sync, openProfile)
@@ -108,7 +119,7 @@ private fun NavItem(page: Page, current: Page, select: (Page) -> Unit, modifier:
             contentAlignment = Alignment.Center) {
             Icon(painterResource(page.icon), null, Modifier.size(23.dp), tint = tone)
         }
-        Text(page.label, fontSize = 13.sp, lineHeight = 19.sp, color = tone,
+        Text(page.label, fontSize = 13.sp, lineHeight = 19.sp, color = tone, maxLines = 1,
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium)
     }
 }

@@ -34,9 +34,17 @@ class MainActivity : ComponentActivity() {
             val study by app.state.collectAsStateWithLifecycle()
             var sound by remember { mutableStateOf(prefs.getBoolean("sound", true)) }
             var showBuddy by remember { mutableStateOf(prefs.getBoolean("showBuddy", true)) }
-            val page = rememberSaveable { mutableStateOf(Page.Timer) }
+            val initialPage = remember {
+                intent?.getStringExtra("initial_page")
+                    ?.let { raw -> Page.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } }
+                    ?: Page.Timer
+            }
+            val showRecompBadges = remember {
+                intent?.getBooleanExtra("recomp_badges", false) ?: false
+            }
+            val page = rememberSaveable { mutableStateOf(initialPage) }
             key(study.profile?.id) {
-                SessionContent(page, study, app, sound, showBuddy,
+                SessionContent(page, study, app, sound, showBuddy, showRecompBadges,
                     onSound = {
                         sound = !sound
                         prefs.edit { putBoolean("sound", sound) }
@@ -53,6 +61,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SessionContent(
     page: MutableState<Page>, study: StudyState, app: StudyModel, sound: Boolean, showBuddy: Boolean,
+    showRecompBadges: Boolean,
     onSound: () -> Unit, onBuddy: (Boolean) -> Unit,
 ) {
     val model = study.timer
@@ -98,9 +107,9 @@ private fun SessionContent(
     val wallet = remember(study.wallet, study.profile, entries) {
         if (study.profile == null) study.wallet.withGuestTime(entries) else study.wallet
     }
-    TimerTheme(if (page.value == Page.Timer) timer.data.mode else Mode.Focus) {
+    TimerTheme(if (page.value == Page.Timer || page.value == Page.Plan) timer.data.mode else Mode.Focus) {
         StudyShell(page, study, app, timer, remaining, sync, days, today, wallet,
-            sound, onSound, showBuddy, onBuddy)
+            sound, onSound, showBuddy, onBuddy, showRecompBadges)
     }
 }
 
