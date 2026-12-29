@@ -19,7 +19,7 @@
 
 ## Quick start
 
-Use JDK 17 or newer, Android SDK Platforms 36 and 37.0, and an Android 8.0+ device or emulator. Set `ANDROID_HOME` or `sdk.dir` in `local.properties`.
+Use JDK 17 or newer, Android SDK Platforms 36 and 37.1, and an Android 8.0+ device or emulator. Set `ANDROID_HOME` or `sdk.dir` in `local.properties`.
 
 ```sh
 git clone https://github.com/kez-lab/study-timer.git
@@ -30,6 +30,7 @@ cd study-timer
 
 Run **app** from Android Studio. The interface is in Korean. The default is 25 minutes of focus and 5 minutes of rest. For a quick trial, tap the sliders, choose **10초로 체험하기** (10-second demo), then **집중 시작** (Start focus).
 
+- **계획** (Plan) manages study goals and expandable subject checklists synced live with the focus timer.
 - **기록** (History) marks study dates. Tap a date to see the active intervals, breaks, count and total. Pauses leave gaps.
 - **상점** (Shop) awards one point per accumulated minute of completed focus. At five points, preview and buy 두리 the otter. Pick a companion or switch back to the book and cup.
 - Guest progress stays on the device. Signing in opens a separate account history and collection. Completed breaks always stay on the device.
@@ -65,6 +66,8 @@ Study Timer shows how Kotlin libraries work in a Compose app. [Afsm](https://git
 - [TimerViewModel](app/src/main/kotlin/io/github/kezlab/studytimer/TimerViewModel.kt) persists a completion before sending it. [StudyModel](app/src/main/kotlin/io/github/kezlab/studytimer/StudyModel.kt) binds both machines to one account at a time.
 
 The [setup script](scripts/prepare-afsm.sh) builds [Afsm at `a5dd8f6`](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d) and its graph plugin into `.local/m2`. Use `./scripts/prepare-afsm.sh ../Afsm` to start from a local checkout.
+
+For Compose recomposition profiling on the **계획** (Plan) tab, compare [`before-unoptimized`](https://github.com/kez-lab/study-timer/tree/before-unoptimized) and [`after-optimized`](https://github.com/kez-lab/study-timer/tree/after-optimized) ([diff](https://github.com/kez-lab/study-timer/compare/before-unoptimized...after-optimized)).
 
 ## Try InApp MCP
 

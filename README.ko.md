@@ -19,7 +19,7 @@
 
 ## 바로 시작하기
 
-JDK 17 이상과 Android SDK 플랫폼 36 및 37.0을 설치하고 `ANDROID_HOME` 또는 `local.properties`의 `sdk.dir`을 설정합니다. 앱은 Android 8.0 이상에서 동작합니다.
+JDK 17 이상과 Android SDK 플랫폼 36 및 37.1을 설치하고 `ANDROID_HOME` 또는 `local.properties`의 `sdk.dir`을 설정합니다. 앱은 Android 8.0 이상에서 동작합니다.
 
 ```sh
 git clone https://github.com/kez-lab/study-timer.git
@@ -30,6 +30,7 @@ cd study-timer
 
 Android Studio에서 **app**을 실행합니다. 처음에는 25분 집중과 5분 휴식으로 시작합니다. 바로 동작을 보려면 시간 버튼 옆의 슬라이더 아이콘에서 **10초로 체험하기 → 집중 시작**을 누릅니다.
 
+- **계획**에서는 과목별 체크리스트와 학습 목표를 관리하고, 카드를 펼쳐 해당 시간으로 바로 집중 타이머를 시작할 수 있습니다.
 - **기록**에서 파란 점이 찍힌 날을 누르면 그날의 집중과 휴식이 시간순으로 펼쳐집니다. 일시정지한 시간은 빠집니다.
 - **상점**에서는 완료한 집중 1분마다 1P를 받습니다. 5P가 모이면 수달 두리를 미리 보고 구매한 뒤 함께할 수 있습니다. 캐릭터는 집중할 때 책을 읽고 쉴 때 컵을 듭니다. 표시를 끄면 책과 컵만 남습니다.
 - 게스트 기록과 캐릭터는 기기에 남습니다. 로그인하면 해당 계정의 기록과 보유 목록을 따로 불러옵니다. 휴식 기록은 항상 해당 기기에만 남습니다.
@@ -75,7 +76,9 @@ python3 scripts/check-mcp-device.py --device "$device"
 
 ## 라이브러리 사용 예와 검증
 
-이 앱은 Kotlin 라이브러리를 실제 기능에 적용하는 예제이기도 합니다. [Afsm](https://github.com/kez-lab/afsm)은 [타이머](app/afsm-graph/Timer.mmd)와 [전송](app/afsm-graph/Sync.mmd) 상태를 따로 관리합니다. [준비 스크립트](scripts/prepare-afsm.sh)가 [지정된 커밋](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d)을 프로젝트 안의 `.local/m2`에 빌드합니다. 기존 체크아웃이 있다면 `./scripts/prepare-afsm.sh ../Afsm`도 가능합니다.
+이 앱은 Kotlin 라이브러리와 Compose 최적화를 실제 기능에 적용하는 예제이기도 합니다. [Afsm](https://github.com/kez-lab/afsm)은 [타이머](app/afsm-graph/Timer.mmd)와 [전송](app/afsm-graph/Sync.mmd) 상태를 따로 관리합니다. [준비 스크립트](scripts/prepare-afsm.sh)가 [지정된 커밋](https://github.com/kez-lab/afsm/commit/a5dd8f6ccf3d333c2bf069df3b7d489f1aaced4d)을 프로젝트 안의 `.local/m2`에 빌드합니다. 기존 체크아웃이 있다면 `./scripts/prepare-afsm.sh ../Afsm`도 가능합니다.
+
+- **계획 탭 Compose 리컴포지션 비교**: [`before-unoptimized`](https://github.com/kez-lab/study-timer/tree/before-unoptimized)와 [`after-optimized`](https://github.com/kez-lab/study-timer/tree/after-optimized) 태그([변경 비교](https://github.com/kez-lab/study-timer/compare/before-unoptimized...after-optimized))에서 50ms 타이머 스트림 분리, `computedStateOf`, `drawWithCache`, `Modifier.Node` 적용 전후 코드를 비교할 수 있습니다.
 
 ```sh
 python3 scripts/check-study-timer.py
